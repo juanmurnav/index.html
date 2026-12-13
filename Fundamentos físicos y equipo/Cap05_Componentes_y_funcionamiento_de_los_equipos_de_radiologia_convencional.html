@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cap. 5 · Componentes del equipo de rayos X · Tests</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EEF2F5; --bg-grid:#E3E9ED; --surface:#FFFFFF; --ink:#152029; --ink-soft:#5B6B78; --ink-faint:#8C99A4; --line:#DCE3E8;
+    --accent:#155E92; --accent-strong:#0E4B77; --accent-glow:rgba(21,94,146,0.16); --accent-glow-strong:rgba(21,94,146,0.30);
+    --amber:#C4841D; --amber-bg:#FBF1DF; --good:#1C8A5E; --good-bg:#E4F5EC; --good-line:#B7E3CB; --bad:#C33F3F; --bad-bg:#FBEAEA; --bad-line:#F0BFBF;
+    --explain-bg:#F3F7FA; --radius:14px;
+    --serif-mono:'IBM Plex Mono', ui-monospace, monospace; --sans:'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --shadow-card:0 1px 2px rgba(21,32,41,0.04), 0 12px 32px -12px rgba(21,94,146,0.18);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{font-family:var(--sans);background:radial-gradient(ellipse 900px 500px at 15% -10%, var(--accent-glow), transparent 60%),radial-gradient(ellipse 700px 500px at 100% 0%, rgba(21,94,146,0.08), transparent 55%),var(--bg);color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased;}
+  a{color:inherit;}
+  .app{max-width:880px;margin:0 auto;padding:28px 20px 80px;}
+  .app-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:28px;}
+  .brand{display:flex;flex-direction:column;gap:4px;}
+  .brand-mark{display:flex;align-items:center;gap:10px;}
+  .brand-glyph{width:30px;height:30px;border-radius:8px;background:linear-gradient(155deg, var(--accent), var(--accent-strong));display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px -4px var(--accent-glow-strong);flex-shrink:0;}
+  .brand-glyph svg{width:16px;height:16px;}
+  .brand-name{font-family:var(--serif-mono);font-size:12.5px;letter-spacing:0.14em;text-transform:uppercase;color:var(--ink-soft);font-weight:600;}
+  .exam-title{font-size:20px;font-weight:700;letter-spacing:-0.01em;max-width:46ch;}
+  .exam-subtitle{font-size:13px;color:var(--ink-soft);}
+  .readout{font-family:var(--serif-mono);text-align:right;flex-shrink:0;}
+  .readout-value{font-size:22px;font-weight:600;color:var(--accent-strong);line-height:1;}
+  .readout-label{font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-faint);margin-top:4px;}
+  .progress-track{height:5px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:26px;}
+  .progress-fill{height:100%;background:linear-gradient(90deg, var(--accent), #3F9BCF);border-radius:99px;transition:width .35s ease;width:0%;}
+  .screen{display:none;}
+  .screen.active{display:block;animation:rise .32s ease both;}
+  @keyframes rise{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+  .card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--line);box-shadow:var(--shadow-card);}
+  .intro-card{padding:30px 30px 28px;margin-bottom:18px;}
+  .intro-eyebrow{font-family:var(--serif-mono);font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:10px;}
+  .intro-card h1{font-size:26px;line-height:1.25;margin:0 0 10px;letter-spacing:-0.01em;}
+  .intro-card p{color:var(--ink-soft);font-size:14.5px;line-height:1.6;margin:0;max-width:62ch;}
+  .intro-stats{display:flex;gap:22px;margin-top:22px;padding-top:20px;border-top:1px dashed var(--line);}
+  .intro-stat b{display:block;font-family:var(--serif-mono);font-size:20px;color:var(--ink);}
+  .intro-stat span{font-size:11.5px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:0.06em;}
+  .option-group{margin-bottom:20px;}
+  .option-group-label{font-size:12px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:10px;display:block;}
+  .pill-row{display:flex;flex-wrap:wrap;gap:8px;}
+  .pill{font-family:var(--sans);font-size:14px;font-weight:500;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink-soft);cursor:pointer;transition:all .15s ease;}
+  .pill:hover{border-color:var(--accent);color:var(--ink);}
+  .pill.selected{background:var(--accent);border-color:var(--accent);color:#fff;}
+
+  #examPills{display:block;}
+  .tema{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:#fff;overflow:hidden;}
+  .tema:last-child{margin-bottom:0;}
+  .tema>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 16px;font-size:14.5px;user-select:none;}
+  .tema>summary::-webkit-details-marker{display:none;}
+  .tema>summary::before{content:'';width:7px;height:7px;border-right:2px solid var(--ink-faint);border-bottom:2px solid var(--ink-faint);transform:rotate(-45deg);transition:transform .15s ease;flex-shrink:0;margin-right:2px;}
+  .tema[open]>summary::before{transform:rotate(45deg);}
+  .tema>summary:hover .tema-name{color:var(--accent-strong);}
+  .tema-num{font-family:var(--serif-mono);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-strong);flex-shrink:0;min-width:62px;}
+  .tema-name{font-weight:600;color:var(--ink);flex:1;}
+  .tema-count{font-size:12px;color:var(--ink-faint);flex-shrink:0;}
+  .tema.has-active{border-color:var(--accent);}
+  .group-row{display:flex;gap:14px;align-items:flex-start;padding:2px 16px 14px 37px;}
+  .group-label{font-family:var(--serif-mono);font-weight:700;font-size:15px;color:var(--accent-strong);width:42px;padding-top:7px;flex-shrink:0;}
+  .group-row .pill{padding:7px 12px;font-size:13px;}
+  .group-body{flex:1;min-width:0;}
+  .group-name{font-size:12.5px;line-height:1.45;color:var(--ink-soft);margin:8px 0 9px;}
+  @media (max-width:600px){.group-row{padding-left:16px;flex-direction:column;gap:6px;}.group-label{padding-top:0;}.group-name{margin-top:0;}.tema-count{display:none;}}
+  .pill small{opacity:.75;font-weight:400;margin-left:2px;}
+  .toggle-row{display:flex;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;width:fit-content;}
+  .toggle-opt{padding:10px 16px;font-size:14px;font-weight:500;cursor:pointer;color:var(--ink-soft);border-right:1px solid var(--line);}
+  .toggle-opt:last-child{border-right:none;}
+  .toggle-opt.selected{background:var(--accent);color:#fff;}
+  .check-row{display:flex;align-items:center;gap:9px;font-size:14px;color:var(--ink-soft);cursor:pointer;user-select:none;}
+  .check-row input{width:16px;height:16px;accent-color:var(--accent);cursor:pointer;}
+  .btn{font-family:var(--sans);font-size:15px;font-weight:600;padding:13px 26px;border-radius:11px;border:none;cursor:pointer;transition:transform .12s ease, box-shadow .12s ease, opacity .12s ease;}
+  .btn:active{transform:translateY(1px);}
+  .btn-primary{background:linear-gradient(155deg, var(--accent), var(--accent-strong));color:#fff;box-shadow:0 10px 24px -10px var(--accent-glow-strong);}
+  .btn-primary:hover{box-shadow:0 14px 28px -10px var(--accent-glow-strong);}
+  .btn-ghost{background:#fff;color:var(--ink);border:1px solid var(--line);}
+  .btn-ghost:hover{border-color:var(--accent);color:var(--accent-strong);}
+  .btn[disabled]{opacity:.45;cursor:not-allowed;}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;}
+  .quiz-card{position:relative;padding:34px 34px 28px;margin-bottom:18px;}
+  .quiz-card::before,.quiz-card::after{content:"";position:absolute;width:18px;height:18px;border:2px solid var(--accent-glow-strong);opacity:.9;}
+  .quiz-card::before{top:10px;left:10px;border-right:none;border-bottom:none;border-radius:4px 0 0 0;}
+  .quiz-card::after{bottom:10px;right:10px;border-left:none;border-top:none;border-radius:0 0 4px 0;}
+  .q-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+  .q-category{font-family:var(--serif-mono);font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-glow);padding:4px 10px;border-radius:999px;font-weight:600;}
+  .flag-btn{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;color:var(--ink-faint);background:none;border:none;cursor:pointer;padding:4px 6px;}
+  .flag-btn svg{width:15px;height:15px;}
+  .flag-btn.flagged{color:var(--amber);}
+  .q-text{font-size:18.5px;line-height:1.5;font-weight:600;letter-spacing:-0.005em;margin-bottom:22px;}
+  .options{display:flex;flex-direction:column;gap:10px;}
+  .option{display:flex;align-items:center;gap:14px;padding:13px 16px;border-radius:11px;border:1.5px solid var(--line);background:#fff;cursor:pointer;text-align:left;font-family:var(--sans);font-size:15px;color:var(--ink);line-height:1.45;transition:border-color .12s ease, background .12s ease;}
+  .option:hover{border-color:var(--accent);background:#F7FAFC;}
+  .option-badge{flex-shrink:0;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:var(--serif-mono);font-size:12.5px;font-weight:600;color:var(--ink-soft);background:#fff;transition:all .12s ease;}
+  .option.selected{border-color:var(--accent);background:var(--accent-glow);}
+  .option.selected .option-badge{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .option.correct{border-color:var(--good-line);background:var(--good-bg);}
+  .option.correct .option-badge{background:var(--good);border-color:var(--good);color:#fff;}
+  .option.incorrect{border-color:var(--bad-line);background:var(--bad-bg);}
+  .option.incorrect .option-badge{background:var(--bad);border-color:var(--bad);color:#fff;}
+  .option.disabled{cursor:default;}
+  .option.dim{opacity:.55;}
+  .feedback-line{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:13.5px;font-weight:500;padding:10px 14px;border-radius:10px;}
+  .feedback-line.good{color:var(--good);background:var(--good-bg);}
+  .feedback-line.bad{color:var(--bad);background:var(--bad-bg);}
+  .explain-box{margin-top:10px;padding:14px 16px;border-radius:10px;background:var(--explain-bg);border:1px solid var(--line);border-left:3px solid var(--accent);font-size:14.5px;line-height:1.62;color:var(--ink);animation:rise .25s ease both;}
+  .explain-label{display:block;font-size:12px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:var(--accent-strong);margin-bottom:5px;}
+  .review-explain{margin-top:8px;padding:9px 12px;border-radius:8px;background:var(--explain-bg);border-left:3px solid var(--accent);font-size:13px;line-height:1.6;color:var(--ink-soft);}
+  .review-explain b{color:var(--accent-strong);font-weight:600;}
+  .quiz-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  .quiz-nav .btn{padding:11px 20px;font-size:14px;}
+  .nav-dots{display:flex;gap:5px;flex-wrap:wrap;max-width:280px;justify-content:center;}
+  .nav-dot{width:7px;height:7px;border-radius:50%;background:var(--line);}
+  .nav-dot.answered{background:var(--accent);}
+  .nav-dot.current{background:var(--accent-strong);transform:scale(1.5);}
+  .nav-dot.flagged{background:var(--amber);}
+  .report-header{padding:34px 34px 26px;margin-bottom:18px;}
+  .report-eyebrow{font-family:var(--serif-mono);font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:6px;}
+  .report-title{font-size:22px;font-weight:700;margin-bottom:22px;}
+  .score-row{display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap;}
+  .score-big{font-family:var(--serif-mono);font-size:56px;font-weight:700;line-height:1;color:var(--accent-strong);}
+  .score-big span{font-size:24px;color:var(--ink-faint);font-weight:500;}
+  .score-detail{display:flex;gap:22px;padding-bottom:6px;}
+  .score-detail div b{display:block;font-family:var(--serif-mono);font-size:19px;}
+  .score-detail div span{font-size:11.5px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.05em;}
+  .sd-good b{color:var(--good);} .sd-bad b{color:var(--bad);} .sd-skip b{color:var(--ink-faint);}
+  .section-card{padding:26px 30px;margin-bottom:18px;}
+  .section-title{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin-bottom:18px;}
+  .breakdown-row{display:flex;align-items:center;gap:14px;margin-bottom:12px;font-size:13.5px;}
+  .breakdown-row:last-child{margin-bottom:0;}
+  .breakdown-label{width:190px;flex-shrink:0;color:var(--ink-soft);}
+  .breakdown-bar-track{flex:1;height:8px;background:var(--line);border-radius:99px;overflow:hidden;}
+  .breakdown-bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg, var(--accent), #3F9BCF);}
+  .breakdown-frac{font-family:var(--serif-mono);width:52px;text-align:right;color:var(--ink-faint);flex-shrink:0;}
+  .review-item{padding:16px 0;border-bottom:1px solid var(--line);}
+  .review-item:last-child{border-bottom:none;}
+  .review-q{font-size:14.5px;font-weight:600;margin-bottom:8px;line-height:1.5;}
+  .review-num{color:var(--ink-faint);font-family:var(--serif-mono);font-weight:500;margin-right:6px;}
+  .review-answers{font-size:13px;line-height:1.7;}
+  .review-answers .wrong{color:var(--bad);} .review-answers .right{color:var(--good);}
+  .empty-note{font-size:14px;color:var(--ink-soft);text-align:center;padding:10px 0;}
+  footer.credits{text-align:center;font-size:11.5px;color:var(--ink-faint);margin-top:34px;line-height:1.6;}
+  @media (max-width:600px){
+    .app{padding:18px 14px 60px;} .quiz-card{padding:24px 18px 22px;} .intro-card{padding:22px 20px;} .score-row{gap:16px;}
+    .breakdown-label{width:128px;font-size:12.5px;} .app-header{flex-direction:column;} .readout{text-align:left;}
+  }
+  :focus-visible{outline:2.5px solid var(--accent);outline-offset:2px;}
+  @media (prefers-reduced-motion: reduce){*{animation-duration:0.001ms !important;transition-duration:0.001ms !important;}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="app-header">
+    <div class="brand">
+      <div class="brand-mark">
+        <div class="brand-glyph">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="18" height="18" rx="3" stroke="white" stroke-width="1.8"/><path d="M8 12h8M12 8v8" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+        <span class="brand-name" id="examBrand">OPE Técnico/a Radiodiagnóstico</span>
+      </div>
+      <div class="exam-title" id="examTitleText">&nbsp;</div>
+      <div class="exam-subtitle" id="examSubtitleText"></div>
+    </div>
+    <div class="readout" id="headerReadout" style="display:none;">
+      <div class="readout-value" id="readoutValue">Q 000/000</div>
+      <div class="readout-label" id="readoutLabel">en curso</div>
+    </div>
+  </div>
+
+  <div class="progress-track" id="progressTrack" style="display:none;">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <!-- SETUP SCREEN -->
+  <section class="screen active" id="screen-setup">
+    <div class="card intro-card" id="examPickerCard" style="display:none;">
+      <span class="option-group-label">Elige capítulo, bloque y test</span>
+      <div class="pill-row" id="examPills"></div>
+    </div>
+
+    <div class="card intro-card">
+      <div class="intro-eyebrow">Cuestionario tipo test · Modo práctica</div>
+      <h1 id="setupTitle">Preparación del examen</h1>
+      <p id="setupSubtitle"></p>
+      <div class="intro-stats">
+        <div class="intro-stat"><b id="statTotal">0</b><span>Preguntas</span></div>
+        <div class="intro-stat"><b id="statCats">0</b><span>Apartados</span></div>
+        <div class="intro-stat"><b id="statOpts">4</b><span>Opciones / pregunta</span></div>
+      </div>
+    </div>
+
+    <div class="card intro-card">
+      <div class="option-group">
+        <span class="option-group-label">Número de preguntas</span>
+        <div class="pill-row" id="countPills"></div>
+      </div>
+
+      <div class="option-group">
+        <span class="option-group-label">Modo</span>
+        <div class="toggle-row" id="modeToggle">
+          <div class="toggle-opt selected" data-mode="study">Estudio · corrige y explica al momento</div>
+          <div class="toggle-opt" data-mode="exam">Examen · corrige y explica al final</div>
+        </div>
+      </div>
+
+      <div class="option-group">
+        <span class="option-group-label">Orden</span>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <label class="check-row"><input type="checkbox" id="shuffleQ" checked> Orden aleatorio de las preguntas</label>
+          <label class="check-row"><input type="checkbox" id="shuffleA" checked> Orden aleatorio de las respuestas (A/B/C/D)</label>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="startBtn">Empezar examen →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUIZ SCREEN -->
+  <section class="screen" id="screen-quiz">
+    <div class="card quiz-card">
+      <div class="q-meta">
+        <span class="q-category" id="qCategory">Categoría</span>
+        <button class="flag-btn" id="flagBtn" title="Marcar para repasar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3v18M5 4h11l-3 4 3 4H5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="flagLabel">Marcar</span>
+        </button>
+      </div>
+      <div class="q-text" id="qText">Pregunta</div>
+      <div class="options" id="qOptions"></div>
+      <div id="feedbackLine"></div>
+    </div>
+
+    <div class="quiz-nav">
+      <button class="btn btn-ghost" id="prevBtn">← Anterior</button>
+      <div class="nav-dots" id="navDots"></div>
+      <button class="btn btn-primary" id="nextBtn">Siguiente →</button>
+    </div>
+  </section>
+
+  <!-- RESULTS SCREEN -->
+  <section class="screen" id="screen-results">
+    <div class="card report-header">
+      <div class="report-eyebrow" id="reportDate">Informe de resultados</div>
+      <div class="report-title" id="reportExamTitle">Resultado</div>
+      <div class="score-row">
+        <div class="score-big" id="scoreBig">0<span>%</span></div>
+        <div class="score-detail">
+          <div class="sd-good"><b id="countGood">0</b><span>Correctas</span></div>
+          <div class="sd-bad"><b id="countBad">0</b><span>Falladas</span></div>
+          <div class="sd-skip"><b id="countSkip">0</b><span>En blanco</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card section-card">
+      <div class="section-title">Resultado por apartado del tema</div>
+      <div id="breakdownList"></div>
+    </div>
+
+    <div class="card section-card">
+      <div class="section-title">Preguntas a repasar</div>
+      <div id="reviewList"></div>
+      <div class="empty-note" id="reviewEmptyNote" style="display:none;">¡Ninguna pregunta fallada o en blanco — resultado perfecto!</div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="reviewMissedBtn">Repasar solo las falladas</button>
+      <button class="btn btn-ghost" id="restartSameBtn">Repetir mismo examen</button>
+      <button class="btn btn-ghost" id="newSetupBtn">Nueva configuración</button>
+    </div>
+  </section>
+
+  <footer class="credits">Fundamentos físicos y equipos (López Moranchel y Maurelos, Síntesis, 2.ª ed.) · Cap. 5: Componentes y funcionamiento de los equipos de radiología convencional · 8 tests × 25 preguntas (200 preguntas nuevas) · Explicación tras cada respuesta · Respuesta correcta repartida entre A, B, C y D · Longitud de las opciones equilibrada · Estilo de los exámenes TER de Osasunbidea · Normativa española vigente (RD 1029/2022, RD 601/2019) · Sin imágenes · Material de uso personal para la OPE de Técnico/a Especialista en Radiodiagnóstico</footer>
+</div>
+
+<script>
+
+const EXAM_BANK = [{"id": "ffe05-1", "temaNum": 5, "temaLabel": "Cap. 5", "tema": "Componentes y funcionamiento de los equipos de radiología convencional", "group": "Bloque 5.1 · Tubo, generador, restrictores, rejillas y receptores", "short": "Test 1", "title": "Cap. 5 · Componentes del equipo de rayos X · Test 1 de 8", "subtitle": "Fundamentos físicos y equipos (Síntesis) · Cap. 5: 8 tests de 25 preguntas · Estructura externa del tubo: soporte, carcasa y envoltura; Ánodo: diseño, focos y principio del foco lineal; Cátodo, filamento y emisión termoiónica; Carga térmica, efecto talón, generador y fallos del tubo; Radiación dispersa, restrictores del haz y rejillas; Mesas, estativos, exposímetros (CAE) y consola; Receptores CR y DR y uso eficiente de los recursos · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos y equipos", "questions": [{"id": "ffe05-1-q01", "category": "Estructura externa del tubo: soporte, carcasa y envoltura", "question": "¿De qué material está hecha la carcasa del tubo de rayos X?", "options": {"A": "Vidrio termorresistente sin revestimiento", "B": "Wolframio con una aleación de renio", "C": "Plástico radiotransparente de alta densidad", "D": "Aluminio o acero revestido de plomo"}, "answer": "D", "explanation": "Detiene la radiación de fuga y alberga el aceite refrigerante."}, {"id": "ffe05-1-q02", "category": "Estructura externa del tubo: soporte, carcasa y envoltura", "question": "¿Qué doble función cumple el aceite del interior de la carcasa?", "options": {"A": "Filtro del haz y lubricante del rotor", "B": "Absorbente de la dispersión y blindaje del tubo", "C": "Refrigerante y aislante eléctrico", "D": "Fuente de electrones y conductor del ánodo"}, "answer": "C", "explanation": "El alto voltaje exige un buen aislamiento eléctrico."}, {"id": "ffe05-1-q03", "category": "Estructura externa del tubo: soporte, carcasa y envoltura", "question": "¿Qué soporte del tubo se utiliza sobre todo en radiología intervencionista?", "options": {"A": "El brazo en C", "B": "El brazo articulado de los equipos portátiles", "C": "El soporte de techo con guías telescópicas", "D": "La columna fijada al suelo"}, "answer": "A", "explanation": "Permite rotaciones en diferentes planos."}, {"id": "ffe05-1-q04", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿A qué velocidad giran los ánodos rotatorios según el libro?", "options": {"A": "Entre 50 y 100 rpm", "B": "Entre 500 y 1.000 rpm", "C": "Más de 100.000 rpm", "D": "Entre 3.400 y 10.000 rpm"}, "answer": "D", "explanation": "A mayor velocidad de giro, mejor disipación del calor."}, {"id": "ffe05-1-q05", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Qué ángulo suele tener el borde biselado del ánodo?", "options": {"A": "Exactamente 90°", "B": "Entre 30° y 45°", "C": "Entre 5° y 15°", "D": "Entre 0,5° y 1°"}, "answer": "C", "explanation": "Permite un foco térmico amplio y un foco efectivo pequeño."}, {"id": "ffe05-1-q06", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Qué es el punto focal efectivo?", "options": {"A": "La superficie del ánodo donde impactan los electrones", "B": "El área proyectada sobre el paciente", "C": "La zona del filamento que emite los electrones", "D": "El orificio de la ventana de salida de la carcasa"}, "answer": "B", "explanation": "El punto focal real o térmico es donde impactan los electrones."}, {"id": "ffe05-1-q07", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Qué principio permite tener un foco térmico amplio y un foco efectivo pequeño?", "options": {"A": "La ley del inverso del cuadrado", "B": "El efecto talón o anódico", "C": "La emisión termoiónica del cátodo", "D": "El principio del foco lineal"}, "answer": "D", "explanation": "Se basa en el biselado (ángulo) del ánodo."}, {"id": "ffe05-1-q08", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Qué elementos forman el conjunto del cátodo?", "options": {"A": "El filamento y la copa focalizadora", "B": "La ventana y el colimador luminoso", "C": "El disco del ánodo y el rotor", "D": "El estator y la carcasa plomada"}, "answer": "A", "explanation": "El cátodo es el polo negativo del tubo."}, {"id": "ffe05-1-q09", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Qué elemento se añade al wolframio del filamento para mejorar su eficiencia?", "options": {"A": "Aluminio", "B": "Cobre", "C": "Plomo", "D": "Torio"}, "answer": "D", "explanation": "El filamento es una espiral de wolframio con una pequeña adición de torio."}, {"id": "ffe05-1-q10", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Cómo se denomina la emisión de electrones por el filamento al calentarse?", "options": {"A": "Efecto fotoeléctrico", "B": "Fosforescencia fotoestimulada", "C": "Efecto Compton", "D": "Emisión termoiónica"}, "answer": "D", "explanation": "A mayor temperatura del filamento, más electrones se emiten."}, {"id": "ffe05-1-q11", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Qué foco se utiliza cuando se necesita mejor resolución de imagen?", "options": {"A": "El foco fino", "B": "El foco grueso", "C": "La radiación fuera de foco", "D": "Ambos simultáneamente en todos los casos"}, "answer": "A", "explanation": "El foco grueso se reserva para alta producción de rayos X."}, {"id": "ffe05-1-q12", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Cómo se calculan las unidades de calor (HU) en un equipo monofásico?", "options": {"A": "HU = kVp · mAs", "B": "HU = kVp² · mA", "C": "HU = kVp / mAs", "D": "HU = mA · s²"}, "answer": "A", "explanation": "En equipos trifásicos se multiplica además por 1,38."}, {"id": "ffe05-1-q13", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿En qué lado del haz es mayor la intensidad por el efecto talón?", "options": {"A": "En el lado del ánodo del tubo", "B": "Es igual en toda la extensión del haz", "C": "En el del cátodo", "D": "Exclusivamente en el centro del haz"}, "answer": "C", "explanation": "Los fotones del lado del ánodo atraviesan más material de la diana."}, {"id": "ffe05-1-q14", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Qué circuito del generador alimenta el filamento?", "options": {"A": "El circuito de alto voltaje del tubo", "B": "El de bajo voltaje", "C": "El circuito de la luz del colimador", "D": "El circuito del motor del ánodo"}, "answer": "B", "explanation": "Funciona a unos 12 V y se regula con el selector de mA."}, {"id": "ffe05-1-q15", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Qué representan las curvas de carga de un tubo de rayos X?", "options": {"A": "La velocidad de giro del ánodo según la temperatura", "B": "La curva característica de la película radiográfica", "C": "Las combinaciones mA-tiempo admisibles para cada kVp", "D": "La relación entre la dosis y la distancia al foco"}, "answer": "C", "explanation": "Cualquier combinación por encima de la curva no puede realizarse."}, {"id": "ffe05-1-q16", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Qué porcentaje de radiación dispersa puede eliminar una rejilla según el libro?", "options": {"A": "Hasta el 50 %", "B": "Hasta el 90 %", "C": "El 100 %", "D": "Hasta el 10 %"}, "answer": "B", "explanation": "A cambio, absorbe parte del haz primario y exige más exposición."}, {"id": "ffe05-1-q17", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Cómo se define el índice o relación de rejilla?", "options": {"A": "Número de láminas por centímetro de rejilla", "B": "Altura de las láminas / distancia entre ellas", "C": "Contraste con rejilla / contraste sin rejilla", "D": "Exposición con rejilla / exposición sin rejilla"}, "answer": "B", "explanation": "r = h/D; los valores habituales van de 8 a 12."}, {"id": "ffe05-1-q18", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Qué factores aumentan la radiación dispersa?", "options": {"A": "El kVp, el tamaño de campo y el grosor del paciente", "B": "El uso de la rejilla y de la colimación estricta", "C": "El tiempo de exposición y el uso del foco fino", "D": "La filtración añadida y la distancia foco-receptor"}, "answer": "A", "explanation": "Cuanto mayor es el volumen irradiado, más dispersión."}, {"id": "ffe05-1-q19", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Cuál es el dispositivo restrictor del haz más utilizado?", "options": {"A": "El colimador", "B": "El cilindro", "C": "El diafragma de apertura fijo", "D": "El cono"}, "answer": "A", "explanation": "Contiene varios pares de láminas de plomo y una luz de centrado."}, {"id": "ffe05-1-q20", "category": "Mesas, estativos, exposímetros (CAE) y consola", "question": "¿Dónde se sitúan los exposímetros del control automático de exposición?", "options": {"A": "Entre el tubo y el colimador", "B": "Sobre la piel del paciente", "C": "Entre la rejilla y el receptor", "D": "Dentro de la carcasa del tubo"}, "answer": "C", "explanation": "Miden la radiación que llega al receptor y cortan la exposición."}, {"id": "ffe05-1-q21", "category": "Mesas, estativos, exposímetros (CAE) y consola", "question": "¿Qué detector es el más frecuente en los exposímetros automáticos?", "options": {"A": "El contador Geiger-Müller", "B": "El cristal de centelleo", "C": "La cámara de ionización", "D": "El dosímetro de película"}, "answer": "C", "explanation": "Se calibra para un nivel de densidad óptima."}, {"id": "ffe05-1-q22", "category": "Mesas, estativos, exposímetros (CAE) y consola", "question": "¿Qué ocurre al pulsar el primer tiempo del disparador?", "options": {"A": "Se produce directamente el disparo de rayos X", "B": "Se calienta el filamento y gira el ánodo", "C": "Se abre el colimador por completo", "D": "Se apaga el equipo por seguridad"}, "answer": "B", "explanation": "En el segundo tiempo se cierra el circuito de alta tensión y se dispara."}, {"id": "ffe05-1-q23", "category": "Receptores CR y DR y uso eficiente de los recursos", "question": "¿Qué fenómeno permite obtener la imagen en radiografía computarizada (CR)?", "options": {"A": "La fosforescencia fotoestimulada", "B": "El efecto piezoeléctrico", "C": "La resonancia magnética nuclear", "D": "La emisión termoiónica"}, "answer": "A", "explanation": "Las placas almacenan una imagen latente que se libera al estimularlas en el lector."}, {"id": "ffe05-1-q24", "category": "Receptores CR y DR y uso eficiente de los recursos", "question": "¿Qué componentes forman los paneles de radiografía digital directa según el libro?", "options": {"A": "Yoduro sódico y fotomultiplicadores", "B": "Selenio amorfo y transistores de silicio", "C": "Placas de fósforo y lector láser externo", "D": "Película de haluro de plata y pantalla"}, "answer": "B", "explanation": "Transforman los fotones en señal eléctrica casi de inmediato."}, {"id": "ffe05-1-q25", "category": "Receptores CR y DR y uso eficiente de los recursos", "question": "Según el libro, ¿qué porcentaje de las exploraciones radiológicas se estima innecesario?", "options": {"A": "El 3 %", "B": "El 90 %", "C": "El 60 %", "D": "El 30 %"}, "answer": "D", "explanation": "La justificación y los protocolos ayudan a evitarlas."}]}, {"id": "ffe05-2", "temaNum": 5, "temaLabel": "Cap. 5", "tema": "Componentes y funcionamiento de los equipos de radiología convencional", "group": "Bloque 5.1 · Tubo, generador, restrictores, rejillas y receptores", "short": "Test 2", "title": "Cap. 5 · Componentes del equipo de rayos X · Test 2 de 8", "subtitle": "Fundamentos físicos y equipos (Síntesis) · Cap. 5: 8 tests de 25 preguntas · Estructura externa del tubo: soporte, carcasa y envoltura; Ánodo: diseño, focos y principio del foco lineal; Cátodo, filamento y emisión termoiónica; Carga térmica, efecto talón, generador y fallos del tubo; Radiación dispersa, restrictores del haz y rejillas; Mesas, estativos, exposímetros (CAE) y consola; Receptores CR y DR y uso eficiente de los recursos · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos y equipos", "questions": [{"id": "ffe05-2-q01", "category": "Estructura externa del tubo: soporte, carcasa y envoltura", "question": "¿Cómo se denomina la radiación que sale a través de la coraza del tubo y no forma parte del haz útil?", "options": {"A": "Radiación dispersa", "B": "Radiación característica", "C": "Radiación de fuga", "D": "Radiación primaria"}, "answer": "C", "explanation": "La carcasa debe reducirla al mínimo."}, {"id": "ffe05-2-q02", "category": "Estructura externa del tubo: soporte, carcasa y envoltura", "question": "¿De qué material puede ser la envoltura del tubo de rayos X?", "options": {"A": "Vidrio termorresistente o metal", "B": "Plomo macizo de alta pureza", "C": "Fibra de carbono reforzada", "D": "Plástico transparente rígido"}, "answer": "A", "explanation": "Debe soportar altas temperaturas y mantener el vacío."}, {"id": "ffe05-2-q03", "category": "Estructura externa del tubo: soporte, carcasa y envoltura", "question": "¿Por qué las envolturas tienen formas curvadas?", "options": {"A": "Para mejorar la estética del equipo", "B": "Para enfocar mejor el haz de electrones hacia el ánodo", "C": "Para reducir el peso total del tubo", "D": "Para evitar la acumulación de electricidad estática"}, "answer": "D", "explanation": "La electricidad estática tiende a acumularse en las esquinas."}, {"id": "ffe05-2-q04", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Qué requisitos debe cumplir el material del ánodo?", "options": {"A": "Ser un buen aislante térmico y eléctrico", "B": "Ser ferromagnético y transparente a los rayos X de baja energía", "C": "Alto punto de fusión, alto Z y buena conductividad térmica", "D": "Bajo punto de fusión y bajo número atómico"}, "answer": "C", "explanation": "El wolframio funde a 3.422 °C."}, {"id": "ffe05-2-q05", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Qué elementos se alean con el wolframio en los discos del ánodo?", "options": {"A": "Cobre y zinc a partes iguales", "B": "Renio, molibdeno o grafito", "C": "Torio y uranio enriquecido", "D": "Plomo y estaño fundidos"}, "answer": "B", "explanation": "Mejoran su comportamiento térmico y dinámico."}, {"id": "ffe05-2-q06", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Dónde se sitúa el rotor del motor de inducción del ánodo?", "options": {"A": "En la consola de mandos", "B": "Dentro de la envoltura", "C": "Fuera de la carcasa plomada", "D": "En el interior del colimador"}, "answer": "B", "explanation": "El estator, con los electroimanes, queda fuera de la envoltura."}, {"id": "ffe05-2-q07", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Qué ventaja tiene el ánodo giratorio respecto al estacionario?", "options": {"A": "Reparte el calor en mucha más superficie", "B": "No necesita vacío para funcionar", "C": "Elimina por completo el efecto talón", "D": "Produce rayos X sin necesidad de alto voltaje"}, "answer": "A", "explanation": "Según el libro, su superficie de blanco puede superar mil veces la de un ánodo fijo."}, {"id": "ffe05-2-q08", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Qué longitud tiene habitualmente el filamento según el libro?", "options": {"A": "Entre 70 y 150 mm", "B": "Entre 1 y 2 m", "C": "Menos de 0,1 mm", "D": "Entre 7 y 15 mm"}, "answer": "D", "explanation": "Es una espiral de hilo con secciones de 1 a 2 mm."}, {"id": "ffe05-2-q09", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Por qué es importante que el wolframio del filamento tenga baja presión de vapor?", "options": {"A": "Porque así emite menos electrones", "B": "Porque así el filamento pesa menos", "C": "Porque así se calienta más despacio", "D": "Porque así no se evapora con facilidad"}, "answer": "D", "explanation": "Si se evaporase, el filamento adelgazaría y el vapor alteraría el tubo."}, {"id": "ffe05-2-q10", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Por encima de qué intensidad no debe usarse el foco fino según el libro?", "options": {"A": "300 mA", "B": "3.000 mA", "C": "30 mA", "D": "1.000 mA"}, "answer": "A", "explanation": "Por encima de ese valor corre riesgo de dañarse y solo debe usarse el foco grueso."}, {"id": "ffe05-2-q11", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Qué función tiene la carga negativa de la copa focalizadora?", "options": {"A": "Atraer los electrones de vuelta hacia el cátodo", "B": "Enfriar el filamento durante la exposición", "C": "Filtrar los fotones de baja energía del haz", "D": "Evitar que los electrones se dispersen"}, "answer": "D", "explanation": "Focaliza geométricamente el haz de electrones hacia el foco térmico."}, {"id": "ffe05-2-q12", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "Según el libro, ¿qué porcentaje de la energía producida en el tubo se transforma en calor?", "options": {"A": "Menos del 1 %", "B": "Alrededor del 50 %", "C": "Entre el 95 y el 99 %", "D": "Entre el 10 y el 20 %"}, "answer": "C", "explanation": "La producción de rayos X es muy ineficiente."}, {"id": "ffe05-2-q13", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Qué factor corrector se aplica para calcular las HU en un generador trifásico?", "options": {"A": "10", "B": "1,38", "C": "0,5", "D": "2"}, "answer": "B", "explanation": "HU trifásico = 1,38 · kVp · mAs."}, {"id": "ffe05-2-q14", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Cuántas HU genera una exposición de 70 kVp y 20 mAs en un equipo monofásico?", "options": {"A": "90 HU", "B": "1.400 HU", "C": "14.000 HU", "D": "3,5 HU"}, "answer": "B", "explanation": "HU = 70 · 20 = 1.400."}, {"id": "ffe05-2-q15", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Qué tensión proporciona el circuito de bajo voltaje al filamento según el libro?", "options": {"A": "Unos 12 V", "B": "Unos 220 V", "C": "Unos 150 kV", "D": "Unos 1.000 V"}, "answer": "A", "explanation": "Basta para calentar el filamento y producir emisión termoiónica."}, {"id": "ffe05-2-q16", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Qué material separa las láminas de plomo de la rejilla antidifusora?", "options": {"A": "Acero inoxidable", "B": "Wolframio sinterizado", "C": "Plástico o aluminio", "D": "Cobre laminado"}, "answer": "C", "explanation": "Son bandas radiotransparentes."}, {"id": "ffe05-2-q17", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Cuál es el rango de índices de rejilla más empleado en radiología convencional?", "options": {"A": "De 100 a 200", "B": "De 30 a 40", "C": "De 8 a 12", "D": "De 1 a 2"}, "answer": "C", "explanation": "Índices más altos absorben más dispersión pero exigen más exposición."}, {"id": "ffe05-2-q18", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Qué aparece en la imagen si la frecuencia de la rejilla es baja y la rejilla está fija?", "options": {"A": "Moteado cuántico generalizado", "B": "Artefactos por movimiento del paciente", "C": "Líneas de rejilla", "D": "Un marcado efecto talón"}, "answer": "C", "explanation": "Las rejillas móviles evitan este problema."}, {"id": "ffe05-2-q19", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Qué expresa el factor Bucky?", "options": {"A": "La altura de las láminas de plomo dividida por su anchura", "B": "Cuánto hay que aumentar la exposición al usar rejilla", "C": "El número de láminas por centímetro de rejilla", "D": "El contraste obtenido sin rejilla"}, "answer": "B", "explanation": "B = exposición con rejilla / exposición sin rejilla."}, {"id": "ffe05-2-q20", "category": "Mesas, estativos, exposímetros (CAE) y consola", "question": "¿Qué funciones cumple la mesa de exploración además de sostener al paciente?", "options": {"A": "Refrigerar el ánodo durante los disparos", "B": "Procesar las placas de CR expuestas", "C": "Generar el alto voltaje del tubo", "D": "Alojar receptor, exposímetros y rejilla"}, "answer": "D", "explanation": "También incorpora controles de movimiento, bloqueo y parada de emergencia."}, {"id": "ffe05-2-q21", "category": "Mesas, estativos, exposímetros (CAE) y consola", "question": "¿Por qué el estativo mural se llama también Bucky mural?", "options": {"A": "En honor a Gustav Bucky, creador de la primera rejilla", "B": "Porque lo inventó un fabricante llamado Bucky en 1990", "C": "Porque contiene el tubo de rayos X", "D": "Porque se usa solo en exploraciones pediátricas"}, "answer": "A", "explanation": "Bucky diseñó en 1913 la primera rejilla para reducir la radiación dispersa."}, {"id": "ffe05-2-q22", "category": "Mesas, estativos, exposímetros (CAE) y consola", "question": "¿Cuántos detectores suele tener el control automático de exposición?", "options": {"A": "Uno", "B": "Tres", "C": "Diez", "D": "Veinte"}, "answer": "B", "explanation": "Se seleccionan según el tipo de exploración."}, {"id": "ffe05-2-q23", "category": "Receptores CR y DR y uso eficiente de los recursos", "question": "¿Qué porcentaje de la imagen latente conserva una placa de CR a las 2 horas según el libro?", "options": {"A": "El 0 %", "B": "Hasta el 70 %", "C": "El 100 %", "D": "El 10 %"}, "answer": "B", "explanation": "A las 24 horas conserva alrededor del 45 %."}, {"id": "ffe05-2-q24", "category": "Receptores CR y DR y uso eficiente de los recursos", "question": "¿Qué ventaja tiene la radiografía digital directa (DR) frente a la CR?", "options": {"A": "No necesita lector y la imagen es casi inmediata", "B": "Necesita siempre más dosis por exposición", "C": "Requiere revelado químico en cuarto oscuro", "D": "Usa chasis con placas de fósforo almacenador"}, "answer": "A", "explanation": "El panel transfiere la información al ordenador tras la exposición."}, {"id": "ffe05-2-q25", "category": "Receptores CR y DR y uso eficiente de los recursos", "question": "¿Qué directiva europea incorpora la responsabilidad del prescriptor y la justificación de las exploraciones?", "options": {"A": "La Directiva 97/43/Euratom", "B": "El Reglamento (UE) 2016/679", "C": "La Directiva 89/391/CEE", "D": "La Directiva 2013/59/Euratom"}, "answer": "D", "explanation": "En España se traspone en el RD 1029/2022 y el RD 601/2019."}]}, {"id": "ffe05-3", "temaNum": 5, "temaLabel": "Cap. 5", "tema": "Componentes y funcionamiento de los equipos de radiología convencional", "group": "Bloque 5.1 · Tubo, generador, restrictores, rejillas y receptores", "short": "Test 3", "title": "Cap. 5 · Componentes del equipo de rayos X · Test 3 de 8", "subtitle": "Fundamentos físicos y equipos (Síntesis) · Cap. 5: 8 tests de 25 preguntas · Estructura externa del tubo: soporte, carcasa y envoltura; Ánodo: diseño, focos y principio del foco lineal; Cátodo, filamento y emisión termoiónica; Carga térmica, efecto talón, generador y fallos del tubo; Radiación dispersa, restrictores del haz y rejillas; Mesas, estativos, exposímetros (CAE) y consola; Receptores CR y DR y uso eficiente de los recursos · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos y equipos", "questions": [{"id": "ffe05-3-q01", "category": "Estructura externa del tubo: soporte, carcasa y envoltura", "question": "¿Qué función tiene la ventana de la carcasa?", "options": {"A": "Medir la dosis que recibe el paciente", "B": "Sujetar el filamento del cátodo", "C": "Dejar salir el haz útil", "D": "Alojar el aceite refrigerante"}, "answer": "C", "explanation": "Coincide con una zona de vidrio más fino de la envoltura."}, {"id": "ffe05-3-q02", "category": "Estructura externa del tubo: soporte, carcasa y envoltura", "question": "¿Qué ventaja tienen las envolturas que incorporan metal?", "options": {"A": "Eliminan por completo la radiación de fuga", "B": "Permiten trabajar sin vacío en el tubo", "C": "Mayor vida útil y menos oscurecimiento", "D": "Menor peso y menor coste de fabricación"}, "answer": "C", "explanation": "El wolframio vaporizado oscurece el vidrio."}, {"id": "ffe05-3-q03", "category": "Estructura externa del tubo: soporte, carcasa y envoltura", "question": "¿Qué peso puede superar el conjunto tubo-carcasa según el libro?", "options": {"A": "400 kg", "B": "1 kg", "C": "4 kg", "D": "40 kg"}, "answer": "D", "explanation": "Por eso requiere soportes robustos."}, {"id": "ffe05-3-q04", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Qué superficie de blanco tiene el ánodo estacionario del ejemplo del libro?", "options": {"A": "0,04 mm²", "B": "40 cm²", "C": "4.400 mm²", "D": "4 mm²"}, "answer": "D", "explanation": "El ánodo giratorio del ejemplo supera los 4.400 mm²."}, {"id": "ffe05-3-q05", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿De qué materiales suele ser el eje del rotor según el libro?", "options": {"A": "Vidrio termorresistente reforzado", "B": "Molibdeno, grafito y cobre", "C": "Wolframio puro sin alear", "D": "Plomo y estaño soldados"}, "answer": "B", "explanation": "Conjuga conducción eléctrica y disipación de calor."}, {"id": "ffe05-3-q06", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Dónde se utilizan los ánodos estacionarios?", "options": {"A": "En los equipos de tomografía computarizada", "B": "En equipos de baja tensión, como pequeños portátiles", "C": "En los mamógrafos digitales de alta resolución con tomosíntesis", "D": "En las salas de radiología intervencionista"}, "answer": "B", "explanation": "No soportan cargas térmicas elevadas."}, {"id": "ffe05-3-q07", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Qué se consigue reduciendo el ángulo del ánodo?", "options": {"A": "Un foco efectivo menor, con más efecto talón", "B": "Un foco efectivo de mayor tamaño y menos efecto talón", "C": "Un aumento de la radiación de fuga", "D": "Una reducción del efecto talón"}, "answer": "A", "explanation": "El efecto talón se acentúa al reducir el ángulo."}, {"id": "ffe05-3-q08", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Cómo se selecciona el punto focal desde la consola?", "options": {"A": "Con el selector de colimación automática", "B": "Con el selector de mA", "C": "Con el selector de distancia foco-receptor", "D": "Con el selector de kVp"}, "answer": "B", "explanation": "La cantidad de electrones emitidos depende del filamento elegido."}, {"id": "ffe05-3-q09", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Qué foco se usa para explorar regiones de gran espesor como el abdomen?", "options": {"A": "El foco fino", "B": "El foco extrafocal", "C": "Ninguno de los dos", "D": "El foco grueso"}, "answer": "D", "explanation": "Permite una mayor producción de rayos X."}, {"id": "ffe05-3-q10", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Cómo se denomina la nube de electrones que se acumula alrededor del filamento?", "options": {"A": "Carga espacial", "B": "Foco efectivo", "C": "Radiación de fuga", "D": "Efecto talón"}, "answer": "A", "explanation": "Limita técnicamente la selección de mA en torno a 1.000 mA."}, {"id": "ffe05-3-q11", "category": "Cátodo, filamento y emisión termoiónica", "question": "Una vez caliente el filamento, ¿qué ocurre con la emisión al aumentar ligeramente su corriente?", "options": {"A": "Disminuye de forma brusca", "B": "No experimenta cambios", "C": "Aumenta mucho", "D": "Se detiene por completo"}, "answer": "C", "explanation": "Pequeños cambios de temperatura producen grandes cambios en la emisión."}, {"id": "ffe05-3-q12", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Qué ocurre con la intensidad del haz en el lado del ánodo por el efecto talón?", "options": {"A": "Se duplica respecto al cátodo", "B": "Puede disminuir hasta un 25 %", "C": "Aumenta alrededor de un 25 %", "D": "No experimenta ningún cambio"}, "answer": "B", "explanation": "Los fotones de ese lado atraviesan más material de la diana."}, {"id": "ffe05-3-q13", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Cómo debe colocarse al paciente para compensar el efecto talón?", "options": {"A": "Con la parte más gruesa hacia el ánodo", "B": "Con la parte más gruesa hacia el cátodo", "C": "Perpendicular al eje ánodo-cátodo del tubo", "D": "Siempre en decúbito prono sobre la mesa"}, "answer": "B", "explanation": "El lado del cátodo tiene mayor intensidad."}, {"id": "ffe05-3-q14", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Qué elemento mide la corriente entre cátodo y ánodo en el circuito de alto voltaje?", "options": {"A": "El miliamperímetro", "B": "El colimador luminoso", "C": "El exposímetro automático", "D": "El voltímetro de la red"}, "answer": "A", "explanation": "También hay un interruptor que inicia y termina la exposición."}, {"id": "ffe05-3-q15", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Qué indica la curva de enfriamiento del ánodo?", "options": {"A": "La velocidad de giro del ánodo en reposo", "B": "La capa hemirreductora del haz tras la filtración añadida", "C": "El tiempo que tarda el ánodo en disipar el calor", "D": "La energía máxima de los fotones emitidos"}, "answer": "C", "explanation": "Permite saber cuándo es posible realizar la siguiente exposición."}, {"id": "ffe05-3-q16", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Qué dispositivos restrictores se usan para áreas pequeñas como los senos paranasales?", "options": {"A": "Conos y cilindros", "B": "Exposímetros automáticos", "C": "Rejillas de láminas cruzadas", "D": "Filtros en cuña de aluminio"}, "answer": "A", "explanation": "Ajustan el haz a un tamaño y forma concretos, generalmente circular."}, {"id": "ffe05-3-q17", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Qué relación tiene una rejilla con láminas de 2.400 µm de altura separadas 200 µm?", "options": {"A": "4,8", "B": "8", "C": "12", "D": "0,08"}, "answer": "C", "explanation": "r = h/D = 2.400/200 = 12."}, {"id": "ffe05-3-q18", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Qué efecto tiene sobre la dosis al paciente el uso de la rejilla?", "options": {"A": "La reduce de forma notable", "B": "No la modifica en absoluto", "C": "La aumenta moderadamente", "D": "La anula por completo"}, "answer": "C", "explanation": "Absorbe parte del haz primario, por lo que hay que subir la exposición."}, {"id": "ffe05-3-q19", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Cuál es el valor habitual del factor de mejora de contraste (k) de una rejilla?", "options": {"A": "En torno a 0,5", "B": "En torno a 20", "C": "Exactamente 1", "D": "En torno a 2-2,5"}, "answer": "D", "explanation": "Por eso se acepta que la rejilla duplica el contraste."}, {"id": "ffe05-3-q20", "category": "Mesas, estativos, exposímetros (CAE) y consola", "question": "¿Qué características debe tener el tablero de la mesa de exploración?", "options": {"A": "Radiotransparente, ergonómico y robusto", "B": "De plomo para proteger al paciente", "C": "Ferromagnético para fijar accesorios", "D": "De vidrio para ver el receptor de imagen"}, "answer": "A", "explanation": "Puede ser deslizable y de altura regulable."}, {"id": "ffe05-3-q21", "category": "Mesas, estativos, exposímetros (CAE) y consola", "question": "¿Garantiza el control automático de exposición (CAE) por sí solo una radiografía correcta?", "options": {"A": "Sí, porque elimina la radiación dispersa", "B": "Sí, porque suprime el efecto talón", "C": "Sí, en cualquier circunstancia, paciente y región anatómica", "D": "No: requiere buen centrado, calibración y kVp adecuado"}, "answer": "D", "explanation": "El paciente debe colocarse correctamente sobre los exposímetros."}, {"id": "ffe05-3-q22", "category": "Mesas, estativos, exposímetros (CAE) y consola", "question": "¿Qué hay que hacer tras encender el equipo y antes del primer disparo?", "options": {"A": "Dejar el equipo en reposo durante 24 horas", "B": "Seguir el protocolo de calentamiento del tubo", "C": "Cambiar el aceite de la carcasa", "D": "Retirar la rejilla de la mesa"}, "answer": "B", "explanation": "Consiste en varios disparos con los valores que indica el fabricante."}, {"id": "ffe05-3-q23", "category": "Receptores CR y DR y uso eficiente de los recursos", "question": "¿De qué material suelen ser los chasis de CR según el libro?", "options": {"A": "Plomo laminado de 2 mm de espesor", "B": "Vidrio templado", "C": "Wolframio", "D": "Plástico o fibra de carbono"}, "answer": "D", "explanation": "Contienen la placa fotoestimulable."}, {"id": "ffe05-3-q24", "category": "Receptores CR y DR y uso eficiente de los recursos", "question": "¿Dónde se procesa la imagen latente de una placa de CR?", "options": {"A": "En el interior del colimador", "B": "En la estación de revelado químico", "C": "En un lector de placas", "D": "En la consola de mandos del tubo"}, "answer": "C", "explanation": "El lector extrae la imagen mediante un proceso electrónico."}, {"id": "ffe05-3-q25", "category": "Receptores CR y DR y uso eficiente de los recursos", "question": "¿Desde cuándo se desarrollan los sistemas de radiografía computarizada según el libro?", "options": {"A": "Desde finales de los años setenta", "B": "Desde los años cuarenta", "C": "Desde el año 2010", "D": "Desde el descubrimiento de 1895"}, "answer": "A", "explanation": "Surgieron como alternativa al revelado de película."}]}, {"id": "ffe05-4", "temaNum": 5, "temaLabel": "Cap. 5", "tema": "Componentes y funcionamiento de los equipos de radiología convencional", "group": "Bloque 5.1 · Tubo, generador, restrictores, rejillas y receptores", "short": "Test 4", "title": "Cap. 5 · Componentes del equipo de rayos X · Test 4 de 8", "subtitle": "Fundamentos físicos y equipos (Síntesis) · Cap. 5: 8 tests de 25 preguntas · Estructura externa del tubo: soporte, carcasa y envoltura; Ánodo: diseño, focos y principio del foco lineal; Cátodo, filamento y emisión termoiónica; Carga térmica, efecto talón, generador y fallos del tubo; Radiación dispersa, restrictores del haz y rejillas; Mesas, estativos, exposímetros (CAE) y consola; Receptores CR y DR y uso eficiente de los recursos · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos y equipos", "questions": [{"id": "ffe05-4-q01", "category": "Estructura externa del tubo: soporte, carcasa y envoltura", "question": "¿A quién protege la carcasa además de al operador?", "options": {"A": "Al paciente y al propio equipo", "B": "Solo al generador de alta tensión", "C": "Solo a la red eléctrica del hospital", "D": "Solo a la mesa de exploración"}, "answer": "A", "explanation": "Facilita también el manejo y la orientación del tubo."}, {"id": "ffe05-4-q02", "category": "Estructura externa del tubo: soporte, carcasa y envoltura", "question": "¿Qué consecuencia tiene la vaporización del wolframio dentro de la envoltura?", "options": {"A": "Reduce la temperatura del ánodo", "B": "Mejora la calidad y la intensidad del haz producido", "C": "Oscurece el cristal e interfiere con los electrones", "D": "Aumenta el grado de vacío del tubo"}, "answer": "C", "explanation": "Afecta a la calidad del haz producido."}, {"id": "ffe05-4-q03", "category": "Estructura externa del tubo: soporte, carcasa y envoltura", "question": "¿Qué soporte permite orientar el tubo en altura y lateralmente mediante guías telescópicas?", "options": {"A": "El soporte portátil sin brazo", "B": "El soporte de techo", "C": "La columna fijada al suelo", "D": "El brazo en C"}, "answer": "B", "explanation": "Se ancla al techo de la sala."}, {"id": "ffe05-4-q04", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Qué es el punto focal real o térmico?", "options": {"A": "El orificio de salida de la carcasa", "B": "El punto central del filamento", "C": "La zona del ánodo donde impactan los electrones", "D": "El área del haz que se proyecta sobre el paciente explorado"}, "answer": "C", "explanation": "Es mayor que el foco efectivo gracias al biselado del ánodo."}, {"id": "ffe05-4-q05", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Por qué el ánodo se conecta al terminal positivo a través del eje del rotor?", "options": {"A": "Porque así el ánodo gira más rápido", "B": "Para refrigerar el filamento del cátodo durante el disparo", "C": "Para reducir la radiación de fuga", "D": "Porque el ánodo cierra el circuito de alta tensión"}, "answer": "D", "explanation": "Los electrones vuelven al generador principal."}, {"id": "ffe05-4-q06", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Qué se consigue con un ánodo rotatorio?", "options": {"A": "Una menor tensión necesaria en el tubo", "B": "La desaparición del efecto talón", "C": "Haces más intensos en menos tiempo", "D": "Prescindir del filamento del cátodo"}, "answer": "C", "explanation": "El calor se reparte por toda la pista focal."}, {"id": "ffe05-4-q07", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Qué materiales de ánodo se utilizan en mamografía?", "options": {"A": "Molibdeno y rodio", "B": "Plomo y bismuto", "C": "Cobre y aluminio", "D": "Wolframio y renio"}, "answer": "A", "explanation": "Por la baja energía de su emisión característica (Z = 42 y 45)."}, {"id": "ffe05-4-q08", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Qué propiedad del wolframio permite darle forma de espiral fina?", "options": {"A": "Su carácter ferromagnético", "B": "Su ductilidad", "C": "Su bajo punto de fusión", "D": "Su baja densidad"}, "answer": "B", "explanation": "Además, emite electrones con facilidad al calentarse."}, {"id": "ffe05-4-q09", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Qué es la radiación fuera de foco?", "options": {"A": "La radiación dispersa que procede del cuerpo del paciente explorado", "B": "Rayos X de electrones que impactan fuera del foco térmico", "C": "La radiación de fuga que atraviesa la carcasa", "D": "La radiación característica de la serie L"}, "answer": "B", "explanation": "Aumenta el tamaño efectivo del foco y puede reducir el contraste."}, {"id": "ffe05-4-q10", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Por qué la copa focalizadora está desplazada del eje central del tubo?", "options": {"A": "Para refrigerarse mejor con el aceite de la carcasa", "B": "Para evitar la radiación de fuga", "C": "Para reducir el peso del conjunto", "D": "Para alinearse con el foco térmico del ánodo"}, "answer": "D", "explanation": "Los filamentos deben apuntar a la pista focal."}, {"id": "ffe05-4-q11", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Qué electrodo del tubo actúa como polo negativo?", "options": {"A": "El ánodo", "B": "El cátodo", "C": "El rotor", "D": "El estator"}, "answer": "B", "explanation": "Contiene el filamento y la copa focalizadora."}, {"id": "ffe05-4-q12", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Cuántas HU genera una exposición de 55 kVp y 32 mAs en un equipo monofásico?", "options": {"A": "1.760 HU", "B": "17.600 HU", "C": "1,7 HU", "D": "87 HU"}, "answer": "A", "explanation": "HU = 55 · 32 = 1.760."}, {"id": "ffe05-4-q13", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Cómo se disipa el calor del ánodo entre exposiciones según el libro?", "options": {"A": "Mediante la rejilla antidifusora", "B": "Por el aceite y el eje y a través de la carcasa", "C": "Exclusivamente mediante la emisión de rayos X", "D": "Mediante el colimador y sus láminas"}, "answer": "B", "explanation": "El calor pasa al rotor, al aceite y, por convección, a la sala."}, {"id": "ffe05-4-q14", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Qué mecanismo incluyen los equipos para proteger el tubo?", "options": {"A": "Un sistema que apaga el equipo automáticamente cada hora de uso", "B": "Un ventilador situado junto al filamento", "C": "Un bloqueo del disparo si se superan los límites de carga", "D": "Un filtro de plomo adicional en la ventana"}, "answer": "C", "explanation": "Los límites se basan en las curvas de carga."}, {"id": "ffe05-4-q15", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Cuáles son las causas más frecuentes de fallo del tubo?", "options": {"A": "La ausencia de rejilla antidifusora", "B": "La rotura de las láminas de plomo del colimador luminoso", "C": "El desgaste del tablero de la mesa", "D": "El calor sobre el filamento, el ánodo y su motor"}, "answer": "D", "explanation": "La vaporización del filamento puede acabar rompiéndolo."}, {"id": "ffe05-4-q16", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Qué ocurre con el contraste y la dispersión al trabajar con kVp bajos?", "options": {"A": "Menos dosis al paciente y peor contraste", "B": "No cambia ninguno de los dos parámetros", "C": "Más contraste y menos dispersión, pero más dosis", "D": "Menos contraste y más radiación dispersa, con menos dosis"}, "answer": "C", "explanation": "Hay que buscar un compromiso entre dosis y calidad."}, {"id": "ffe05-4-q17", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Qué expresión da la proporción de radiación primaria que absorbe una rejilla?", "options": {"A": "d' / (D + d') · 100", "B": "D / h", "C": "h / D", "D": "Contraste con / sin rejilla"}, "answer": "A", "explanation": "d' es la anchura de la lámina de plomo y D la del espacio radiotransparente."}, {"id": "ffe05-4-q18", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Qué ocurre con el factor Bucky al aumentar el kVp para un mismo índice de rejilla?", "options": {"A": "No varía", "B": "Se hace igual a 1", "C": "Disminuye", "D": "Aumenta"}, "answer": "D", "explanation": "Según el cuadro del libro, una rejilla 12:1 pasa de 3,5 (70 kVp) a 5 (120 kVp)."}, {"id": "ffe05-4-q19", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Qué incluye el colimador para simular la geometría del haz?", "options": {"A": "Una lámpara y un espejo inclinado", "B": "Un exposímetro de cámara de ionización", "C": "Un láser rojo situado dentro del ánodo", "D": "Una pantalla fluorescente en la ventana"}, "answer": "A", "explanation": "La luz debe coincidir con el campo de radiación."}, {"id": "ffe05-4-q20", "category": "Mesas, estativos, exposímetros (CAE) y consola", "question": "¿Qué controles de seguridad tiene la mesa de exploración?", "options": {"A": "Selector de la filtración añadida", "B": "Interruptor del alto voltaje del tubo de rayos X", "C": "Selector del tamaño de foco", "D": "Bloqueo del movimiento y parada de emergencia"}, "answer": "D", "explanation": "También puede tener pedales de desplazamiento."}, {"id": "ffe05-4-q21", "category": "Mesas, estativos, exposímetros (CAE) y consola", "question": "¿Qué marcas pueden aparecer en la superficie del estativo mural?", "options": {"A": "Líneas de colimación y marcas de los exposímetros", "B": "Marcas de la frecuencia de la rejilla", "C": "Escalas de densidad óptica de la película", "D": "Indicadores de unidades de calor acumuladas"}, "answer": "A", "explanation": "Ayudan a centrar al paciente."}, {"id": "ffe05-4-q22", "category": "Mesas, estativos, exposímetros (CAE) y consola", "question": "¿Qué elemento de la consola activa la exposición?", "options": {"A": "El selector de kVp", "B": "El selector de colimación", "C": "El disparador en dos tiempos", "D": "El display de región anatómica"}, "answer": "C", "explanation": "Primero prepara el tubo y después dispara."}, {"id": "ffe05-4-q23", "category": "Receptores CR y DR y uso eficiente de los recursos", "question": "¿Qué ventaja de la radiología digital destaca el libro para el uso eficiente de recursos?", "options": {"A": "Duplica la dosis, pero mejora mucho la imagen", "B": "Elimina la necesidad de justificar las pruebas", "C": "Permite trabajar sin protección radiológica", "D": "Reduce dosis y repeticiones"}, "answer": "D", "explanation": "Las imágenes se comparten al instante y no se pierden en traslados."}, {"id": "ffe05-4-q24", "category": "Receptores CR y DR y uso eficiente de los recursos", "question": "¿Cómo transmiten la información algunos receptores DR actuales?", "options": {"A": "Mediante película revelada", "B": "Sin cables (wireless)", "C": "En papel fotográfico impreso", "D": "A través de un lector de placas"}, "answer": "B", "explanation": "La imagen se procesa en apenas un segundo."}, {"id": "ffe05-4-q25", "category": "Receptores CR y DR y uso eficiente de los recursos", "question": "¿Qué almacena temporalmente la placa de CR tras la exposición?", "options": {"A": "Una copia impresa en papel", "B": "Una imagen ecográfica", "C": "Una imagen definitiva ya revelada", "D": "Una imagen latente"}, "answer": "D", "explanation": "Se libera al estimularla en el lector."}]}, {"id": "ffe05-5", "temaNum": 5, "temaLabel": "Cap. 5", "tema": "Componentes y funcionamiento de los equipos de radiología convencional", "group": "Bloque 5.1 · Tubo, generador, restrictores, rejillas y receptores", "short": "Test 5", "title": "Cap. 5 · Componentes del equipo de rayos X · Test 5 de 8", "subtitle": "Fundamentos físicos y equipos (Síntesis) · Cap. 5: 8 tests de 25 preguntas · Estructura externa del tubo: soporte, carcasa y envoltura; Ánodo: diseño, focos y principio del foco lineal; Cátodo, filamento y emisión termoiónica; Carga térmica, efecto talón, generador y fallos del tubo; Radiación dispersa, restrictores del haz y rejillas; Mesas, estativos, exposímetros (CAE) y consola; Receptores CR y DR y uso eficiente de los recursos · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos y equipos", "questions": [{"id": "ffe05-5-q01", "category": "Estructura externa del tubo: soporte, carcasa y envoltura", "question": "¿Por qué la radiación de fuga debe ser mínima?", "options": {"A": "Porque irradia sin aportar nada a la imagen", "B": "Porque reduce la dosis en la piel del paciente", "C": "Porque mejora el contraste de la imagen", "D": "Porque alarga la vida útil del tubo"}, "answer": "A", "explanation": "La carcasa plomada la limita."}, {"id": "ffe05-5-q02", "category": "Estructura externa del tubo: soporte, carcasa y envoltura", "question": "¿Qué se encuentra en el interior de la envoltura del tubo?", "options": {"A": "El colimador luminoso", "B": "El ánodo y el cátodo", "C": "El aceite refrigerante", "D": "El transformador del generador"}, "answer": "B", "explanation": "La envoltura mantiene el vacío."}, {"id": "ffe05-5-q03", "category": "Estructura externa del tubo: soporte, carcasa y envoltura", "question": "¿Por qué el vidrio de la envoltura es más fino bajo la copa focalizadora?", "options": {"A": "Porque coincide con la salida del haz útil", "B": "Porque se desgasta con el uso del tubo", "C": "Para evitar la electricidad estática", "D": "Para acelerar más a los electrones"}, "answer": "A", "explanation": "Así se reduce la filtración del haz útil."}, {"id": "ffe05-5-q04", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Qué ocurre con la disipación del calor al aumentar la velocidad de giro del ánodo?", "options": {"A": "Mejora", "B": "Se anula", "C": "Empeora", "D": "No cambia"}, "answer": "A", "explanation": "El calor se reparte en más superficie por unidad de tiempo."}, {"id": "ffe05-5-q05", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Qué forma tiene el ánodo rotatorio?", "options": {"A": "Espiral de hilo", "B": "Cilindro hueco", "C": "Placa plana rectangular", "D": "Disco biselado"}, "answer": "D", "explanation": "El bisel define el ángulo del blanco."}, {"id": "ffe05-5-q06", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Qué característica del rotor es imprescindible para una buena geometría del haz?", "options": {"A": "Un giro en sentido alterno cada segundo", "B": "Una velocidad de giro variable en cada disparo", "C": "Un giro estable y compensado", "D": "Un peso lo más reducido posible"}, "answer": "C", "explanation": "El desequilibrio es una causa de fallo del tubo."}, {"id": "ffe05-5-q07", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Qué punto focal determina la resolución de la imagen?", "options": {"A": "El centro del rotor", "B": "El térmico", "C": "El efectivo", "D": "Exclusivamente el del filamento grueso"}, "answer": "C", "explanation": "Cuanto menor es el foco efectivo, mayor es la resolución."}, {"id": "ffe05-5-q08", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Qué le ocurre al filamento por la vaporización progresiva del wolframio?", "options": {"A": "Aumenta de grosor con el uso", "B": "Mejora progresivamente su emisión", "C": "Se transforma en un segundo ánodo", "D": "Pierde sección y puede romperse"}, "answer": "D", "explanation": "Es una de las causas de fallo del tubo."}, {"id": "ffe05-5-q09", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Qué corriente circula por el filamento para calentarlo?", "options": {"A": "Una corriente de baja tensión", "B": "Una corriente de 150 kV", "C": "La de la red sin transformar", "D": "Ninguna corriente"}, "answer": "A", "explanation": "La emisión termoiónica depende de la temperatura alcanzada."}, {"id": "ffe05-5-q10", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Qué ocurre si se seleccionan más de 300 mA según el libro?", "options": {"A": "El kVp se reduce de forma automática", "B": "Debe usarse siempre el foco fino", "C": "Debe usarse el foco grueso", "D": "El tubo se apaga automáticamente"}, "answer": "C", "explanation": "El foco fino no tolera esa carga."}, {"id": "ffe05-5-q11", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Qué permiten algunos equipos respecto a los filamentos?", "options": {"A": "Funcionar sin ningún filamento", "B": "Sustituir el filamento por un láser", "C": "Usar un tercer filamento de plomo", "D": "Activar ambos a la vez"}, "answer": "D", "explanation": "Optimizan la intensidad para una exigencia de resolución determinada."}, {"id": "ffe05-5-q12", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "En el ejemplo del libro, un ánodo de 200 kHU recibe una exposición de 100 kHU. ¿Puede repetirse de inmediato?", "options": {"A": "No, hay que esperar siempre al menos 24 horas a que se enfríe", "B": "Sí, de forma ilimitada y sin esperas", "C": "Sí, una vez; una tercera exige esperar unos 7 minutos", "D": "No, porque el ánodo se funde"}, "answer": "C", "explanation": "La capacidad máxima de almacenamiento es de 200 kHU."}, {"id": "ffe05-5-q13", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Qué otra consecuencia tiene el efecto talón sobre el foco?", "options": {"A": "El foco se desplaza hacia el cátodo", "B": "Desaparece el foco efectivo del tubo", "C": "El foco aparente aumenta en el lado del ánodo", "D": "El foco aparente se reduce en el lado del ánodo"}, "answer": "D", "explanation": "Cambia la forma y el tamaño del punto focal aparente."}, {"id": "ffe05-5-q14", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Qué dispositivo del generador regula la corriente del filamento?", "options": {"A": "El exposímetro automático", "B": "El transformador de alta tensión conectado al circuito del ánodo", "C": "Una resistencia variable gobernada por el selector de mA", "D": "El rectificador de diodos"}, "answer": "C", "explanation": "La intensidad del haz depende de la emisión del filamento."}, {"id": "ffe05-5-q15", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Qué temperaturas alcanzan los componentes internos del tubo según el libro?", "options": {"A": "Unos 50 °C", "B": "Entre 1.000 y 2.000 °C", "C": "Entre 100 y 200 °C", "D": "Más de 10.000 °C"}, "answer": "B", "explanation": "Por eso el calor es la principal causa de fallo."}, {"id": "ffe05-5-q16", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Cuáles son las tres categorías de dispositivos restrictores del haz?", "options": {"A": "Ánodos, cátodos y rotores", "B": "Diafragmas, conos y cilindros, y colimador", "C": "Rejillas antidifusoras, filtros de aluminio y exposímetros", "D": "Chasis, placas y lectores"}, "answer": "B", "explanation": "El colimador es el más utilizado."}, {"id": "ffe05-5-q17", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Qué tamaño tiene la apertura de un diafragma respecto al receptor de imagen?", "options": {"A": "Suele ser 1 cm menor por cada lado", "B": "Exactamente igual que el receptor", "C": "El doble que el receptor", "D": "10 cm mayor por cada lado"}, "answer": "A", "explanation": "Se diseña según la SID y la distancia fuente-diafragma."}, {"id": "ffe05-5-q18", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Qué indica un factor de mejora de contraste (k) igual a 1?", "options": {"A": "Que la rejilla elimina toda la dispersión", "B": "Que la rejilla no ha mejorado el contraste", "C": "Que la rejilla duplica el contraste", "D": "Que la exposición debe duplicarse"}, "answer": "B", "explanation": "k = contraste con rejilla / sin rejilla."}, {"id": "ffe05-5-q19", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Qué rejillas se denominan de alta frecuencia?", "options": {"A": "Las de 1-2 láminas por centímetro", "B": "Las que carecen de láminas de plomo", "C": "Las de 30-40 láminas por centímetro", "D": "Las que tienen un índice de 2:1"}, "answer": "C", "explanation": "Sus láminas son más finas y degradan menos la imagen."}, {"id": "ffe05-5-q20", "category": "Mesas, estativos, exposímetros (CAE) y consola", "question": "¿Para qué sirven las mesas telecomandadas?", "options": {"A": "Para exploraciones especiales con plano inclinable", "B": "Para guardar las placas de CR", "C": "Para realizar estudios de tomografía computarizada helicoidal", "D": "Para refrigerar el tubo de rayos X"}, "answer": "A", "explanation": "Permiten inclinar el plano de exploración."}, {"id": "ffe05-5-q21", "category": "Mesas, estativos, exposímetros (CAE) y consola", "question": "¿Qué elementos contiene el estativo mural?", "options": {"A": "El tubo y el generador de alta tensión", "B": "La consola y el disparador", "C": "El depósito de aceite refrigerante", "D": "El receptor de imagen y la rejilla"}, "answer": "D", "explanation": "Se usa en proyecciones que no se hacen en la mesa."}, {"id": "ffe05-5-q22", "category": "Mesas, estativos, exposímetros (CAE) y consola", "question": "¿Qué detiene el CAE cuando el exposímetro ha recibido la radiación necesaria?", "options": {"A": "El giro del ánodo", "B": "La exposición", "C": "La luz del colimador", "D": "El movimiento de la mesa"}, "answer": "B", "explanation": "Así se obtiene una densidad óptima."}, {"id": "ffe05-5-q23", "category": "Receptores CR y DR y uso eficiente de los recursos", "question": "¿Qué tamaños tienen los chasis de CR según el libro?", "options": {"A": "Siempre 35 × 43 cm", "B": "De 1 × 1 cm a 5 × 5 cm", "C": "De 1 × 2 m en adelante", "D": "De 15 × 30 cm a 30 × 90 cm"}, "answer": "D", "explanation": "Se adaptan a distintas regiones anatómicas."}, {"id": "ffe05-5-q24", "category": "Receptores CR y DR y uso eficiente de los recursos", "question": "¿Qué transforma un panel plano (flat panel) de DR?", "options": {"A": "Los fotones de rayos X en señal eléctrica", "B": "La luz visible en ultrasonidos", "C": "La señal eléctrica en rayos X", "D": "La imagen latente en película revelada"}, "answer": "A", "explanation": "La conversión puede ser directa o semidirecta."}, {"id": "ffe05-5-q25", "category": "Receptores CR y DR y uso eficiente de los recursos", "question": "Según el cuadro 5.2 del libro, ¿qué exploración tiene una dosis mucho mayor?", "options": {"A": "La radiografía PA de tórax", "B": "La TC de tórax o abdomen", "C": "La radiografía simple de cráneo", "D": "La radiografía de una extremidad"}, "answer": "B", "explanation": "Las diferencias de dosis entre radiografía y TC son muy marcadas."}]}, {"id": "ffe05-6", "temaNum": 5, "temaLabel": "Cap. 5", "tema": "Componentes y funcionamiento de los equipos de radiología convencional", "group": "Bloque 5.1 · Tubo, generador, restrictores, rejillas y receptores", "short": "Test 6", "title": "Cap. 5 · Componentes del equipo de rayos X · Test 6 de 8", "subtitle": "Fundamentos físicos y equipos (Síntesis) · Cap. 5: 8 tests de 25 preguntas · Estructura externa del tubo: soporte, carcasa y envoltura; Ánodo: diseño, focos y principio del foco lineal; Cátodo, filamento y emisión termoiónica; Carga térmica, efecto talón, generador y fallos del tubo; Radiación dispersa, restrictores del haz y rejillas; Mesas, estativos, exposímetros (CAE) y consola; Receptores CR y DR y uso eficiente de los recursos · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos y equipos", "questions": [{"id": "ffe05-6-q01", "category": "Estructura externa del tubo: soporte, carcasa y envoltura", "question": "¿Qué ocurre con la radiación producida en el tubo que no sale por la ventana?", "options": {"A": "Se propaga en todas direcciones y la detiene la carcasa", "B": "Se transforma en luz visible dentro de la envoltura del tubo", "C": "Se dirige siempre hacia el paciente", "D": "Desaparece al atravesar el vacío"}, "answer": "A", "explanation": "Es la radiación de fuga."}, {"id": "ffe05-6-q02", "category": "Estructura externa del tubo: soporte, carcasa y envoltura", "question": "¿Qué vidrio se utiliza en las envolturas?", "options": {"A": "Vidrio termorresistente (Pyrex®)", "B": "Vidrio común de ventana", "C": "Vidrio plomado de alta densidad", "D": "Vidrio fotocromático"}, "answer": "A", "explanation": "Debe soportar temperaturas muy altas."}, {"id": "ffe05-6-q03", "category": "Estructura externa del tubo: soporte, carcasa y envoltura", "question": "¿Qué equipos tienen brazos articulados o incluso carecen de soporte?", "options": {"A": "Los de tomografía computarizada", "B": "Los portátiles", "C": "Los telemandos digitales", "D": "Los mamógrafos"}, "answer": "B", "explanation": "Algunos equipos sirven como fijos y como portátiles."}, {"id": "ffe05-6-q04", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Qué metal del ánodo funde a 3.422 °C?", "options": {"A": "El renio", "B": "El wolframio", "C": "El cobre", "D": "El molibdeno"}, "answer": "B", "explanation": "Es el metal con mayor punto de fusión."}, {"id": "ffe05-6-q05", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Qué parte del motor de inducción contiene los electroimanes?", "options": {"A": "El rotor", "B": "El disco del ánodo", "C": "El filamento", "D": "El estator"}, "answer": "D", "explanation": "El estator está fuera de la envoltura e induce el giro del rotor."}, {"id": "ffe05-6-q06", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "En el ánodo giratorio, el calor por unidad de superficie:", "options": {"A": "Aumenta respecto al ánodo fijo, al girar más deprisa", "B": "No varía respecto al ánodo fijo", "C": "Disminuye al repartirse por la pista focal", "D": "Se concentra en un único punto"}, "answer": "C", "explanation": "Por eso admite cargas más altas."}, {"id": "ffe05-6-q07", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Qué relación hay entre el foco térmico y el foco efectivo?", "options": {"A": "Son siempre iguales", "B": "El térmico es mayor", "C": "No guardan relación", "D": "El efectivo es mayor"}, "answer": "B", "explanation": "El biselado proyecta un foco efectivo más pequeño."}, {"id": "ffe05-6-q08", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Qué partículas emite el filamento al calentarse por encima de cierta temperatura?", "options": {"A": "Neutrones", "B": "Electrones", "C": "Fotones gamma", "D": "Protones"}, "answer": "B", "explanation": "Son atraídos hacia el ánodo por el alto voltaje."}, {"id": "ffe05-6-q09", "category": "Cátodo, filamento y emisión termoiónica", "question": "Según el libro, ¿cuántos disparos se estima que dura un tubo de rayos X?", "options": {"A": "Entre 1 y 10", "B": "Entre 10.000 y 20.000", "C": "Entre 100 y 200", "D": "Más de 10 millones"}, "answer": "B", "explanation": "Depende de la carga media de trabajo."}, {"id": "ffe05-6-q10", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Cómo se denominan los tubos con dos filamentos de distinto tamaño?", "options": {"A": "De ánodo estacionario", "B": "De foco extrafocal", "C": "De doble foco o foco dual", "D": "De cátodo frío"}, "answer": "C", "explanation": "Los filamentos pueden disponerse en paralelo o uno a continuación del otro."}, {"id": "ffe05-6-q11", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Qué puede ocurrirle al foco fino si se somete a cargas excesivas?", "options": {"A": "Que se dañe", "B": "Que mejore su resolución", "C": "Que aumente su vida útil", "D": "Que se convierta en foco grueso"}, "answer": "A", "explanation": "Por eso se limita a corrientes moderadas."}, {"id": "ffe05-6-q12", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Qué relación muestran las curvas de calentamiento y enfriamiento?", "options": {"A": "La capa hemirreductora frente a la filtración añadida", "B": "Los mA frente al kVp", "C": "La dosis frente a la distancia", "D": "El calor acumulado (HU) frente al tiempo"}, "answer": "D", "explanation": "Permiten planificar exposiciones consecutivas."}, {"id": "ffe05-6-q13", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "Según el ejemplo del libro, con una tasa de 500 HU/s el ánodo de 200 kHU:", "options": {"A": "Alcanza el equilibrio térmico", "B": "Se enfría por completo", "C": "Se satura en pocos segundos", "D": "Llega a fundirse"}, "answer": "A", "explanation": "A 1.000 HU/s se supera la capacidad en unos 4 minutos."}, {"id": "ffe05-6-q14", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿De qué depende en gran medida la duración de un tubo de rayos X?", "options": {"A": "Del tamaño de la sala de exploración", "B": "Del modelo de mesa instalado", "C": "Del color de la carcasa del tubo", "D": "De los parámetros que elige el operador"}, "answer": "D", "explanation": "Respetar los valores nominales y el calentamiento prolonga su vida."}, {"id": "ffe05-6-q15", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Qué eleva la tensión de red hasta los kilovoltios que necesita el tubo?", "options": {"A": "El exposímetro automático", "B": "El rectificador de diodos", "C": "El transformador de alta tensión", "D": "El transformador de baja tensión"}, "answer": "C", "explanation": "El circuito de alto voltaje determina la energía del haz."}, {"id": "ffe05-6-q16", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Qué tipos de radiación distingue el libro en una exposición radiográfica?", "options": {"A": "Alfa, beta y gamma", "B": "Ultravioleta, visible e infrarroja", "C": "De frenado, de fluorescencia, Doppler y de aniquilación de pares", "D": "Directa, de fuga, absorbida, primaria transmitida y dispersa"}, "answer": "D", "explanation": "La dispersa procede del propio paciente."}, {"id": "ffe05-6-q17", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Qué ocurre con la proporción de dispersión al aumentar el kVp?", "options": {"A": "Disminuye", "B": "Aumenta", "C": "Desaparece", "D": "No varía"}, "answer": "B", "explanation": "La absorción fotoeléctrica cae más deprisa que la dispersión Compton."}, {"id": "ffe05-6-q18", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Qué rejilla de las siguientes absorbe más radiación dispersa?", "options": {"A": "La de índice 16:1", "B": "La de índice 8:1", "C": "Una rejilla sin láminas de plomo", "D": "La de índice 5:1"}, "answer": "A", "explanation": "Cuanto mayor es la relación h/D, mayor es la eficacia."}, {"id": "ffe05-6-q19", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Qué índice tiene una rejilla con h = 2.400 µm y D = 300 µm?", "options": {"A": "12", "B": "7,2", "C": "0,125", "D": "8"}, "answer": "D", "explanation": "r = 2.400/300 = 8."}, {"id": "ffe05-6-q20", "category": "Mesas, estativos, exposímetros (CAE) y consola", "question": "¿Qué detectores pueden usar los exposímetros además de las cámaras de ionización?", "options": {"A": "Detectores Geiger-Müller de gas", "B": "Película fotográfica dosimétrica", "C": "Detectores de estado sólido", "D": "Dosímetros termoluminiscentes"}, "answer": "C", "explanation": "La cámara de ionización es la más frecuente."}, {"id": "ffe05-6-q21", "category": "Mesas, estativos, exposímetros (CAE) y consola", "question": "¿Qué selector de la consola permite elegir el tamaño del foco?", "options": {"A": "El selector de tiempo", "B": "El selector de kVp", "C": "El de foco fino y grueso", "D": "El selector de colimación"}, "answer": "C", "explanation": "Se relaciona con la intensidad seleccionada."}, {"id": "ffe05-6-q22", "category": "Mesas, estativos, exposímetros (CAE) y consola", "question": "¿Qué ocurre en el segundo tiempo del disparador?", "options": {"A": "Se enciende la luz del colimador", "B": "Se cierra la alta tensión y se dispara", "C": "Se calienta el filamento", "D": "Comienza a girar el ánodo"}, "answer": "B", "explanation": "El temporizador corta la exposición al alcanzar los valores fijados."}, {"id": "ffe05-6-q23", "category": "Receptores CR y DR y uso eficiente de los recursos", "question": "¿Qué porcentaje de la imagen latente conserva una placa de CR a las 24 horas según el libro?", "options": {"A": "Alrededor del 45 %", "B": "Alrededor del 5 %", "C": "El 100 %", "D": "Alrededor del 90 %"}, "answer": "A", "explanation": "Conviene procesarla cuanto antes."}, {"id": "ffe05-6-q24", "category": "Receptores CR y DR y uso eficiente de los recursos", "question": "¿Dónde está incorporado el receptor de un sistema DR?", "options": {"A": "En el colimador del tubo", "B": "En la consola de mandos", "C": "En un chasis que se lleva al lector", "D": "En la mesa o en el estativo mural"}, "answer": "D", "explanation": "Transfiere la información al ordenador inmediatamente."}, {"id": "ffe05-6-q25", "category": "Receptores CR y DR y uso eficiente de los recursos", "question": "¿Qué técnicas de imagen radiográfica digital conviven actualmente según el libro?", "options": {"A": "Película y xerorradiografía", "B": "PET y SPECT", "C": "CR y DR", "D": "TC y RM"}, "answer": "C", "explanation": "La CR usa placas y lector; la DR, paneles integrados."}]}, {"id": "ffe05-7", "temaNum": 5, "temaLabel": "Cap. 5", "tema": "Componentes y funcionamiento de los equipos de radiología convencional", "group": "Bloque 5.1 · Tubo, generador, restrictores, rejillas y receptores", "short": "Test 7", "title": "Cap. 5 · Componentes del equipo de rayos X · Test 7 de 8", "subtitle": "Fundamentos físicos y equipos (Síntesis) · Cap. 5: 8 tests de 25 preguntas · Estructura externa del tubo: soporte, carcasa y envoltura; Ánodo: diseño, focos y principio del foco lineal; Cátodo, filamento y emisión termoiónica; Carga térmica, efecto talón, generador y fallos del tubo; Radiación dispersa, restrictores del haz y rejillas; Mesas, estativos, exposímetros (CAE) y consola; Receptores CR y DR y uso eficiente de los recursos · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos y equipos", "questions": [{"id": "ffe05-7-q01", "category": "Estructura externa del tubo: soporte, carcasa y envoltura", "question": "¿Qué refrigera el tubo dentro de la carcasa?", "options": {"A": "El aceite", "B": "El aire comprimido", "C": "El agua corriente", "D": "El helio líquido"}, "answer": "A", "explanation": "Además actúa como aislante eléctrico."}, {"id": "ffe05-7-q02", "category": "Estructura externa del tubo: soporte, carcasa y envoltura", "question": "¿Qué elemento del tubo debe mantener la estanquidad y el vacío?", "options": {"A": "El colimador", "B": "El soporte", "C": "La carcasa", "D": "La envoltura"}, "answer": "D", "explanation": "El vacío maximiza la energía de los electrones."}, {"id": "ffe05-7-q03", "category": "Estructura externa del tubo: soporte, carcasa y envoltura", "question": "¿Qué soporte está fijado al suelo, o al suelo y al techo?", "options": {"A": "El brazo en C", "B": "El soporte portátil", "C": "La columna", "D": "El soporte de techo telescópico"}, "answer": "C", "explanation": "Permite rotar el conjunto del tubo."}, {"id": "ffe05-7-q04", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Qué propiedad del ánodo lo convierte en un productor eficiente de rayos X?", "options": {"A": "Su bajo punto de fusión", "B": "Su baja densidad de masa", "C": "Su elevado número atómico", "D": "Su transparencia a los rayos X"}, "answer": "C", "explanation": "El wolframio tiene Z = 74."}, {"id": "ffe05-7-q05", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Qué ánodos son de tipo estacionario?", "options": {"A": "Los de los equipos de tomografía", "B": "Los de radiología intervencionista", "C": "Los de pequeños equipos de baja tensión", "D": "Los de los telemandos digitales"}, "answer": "C", "explanation": "No necesitan disipar grandes cargas térmicas."}, {"id": "ffe05-7-q06", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "En el ejemplo del libro, ¿cuánto mayor es la superficie del blanco de un ánodo giratorio que la de uno estacionario?", "options": {"A": "El doble", "B": "Igual", "C": "Diez veces", "D": "Más de mil veces"}, "answer": "D", "explanation": "4.400 mm² frente a 4 mm²."}, {"id": "ffe05-7-q07", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Qué efecto tiene el biselado del ánodo sobre la resolución?", "options": {"A": "La empeora, al ampliar el foco efectivo", "B": "La mejora, al reducir el foco efectivo", "C": "No influye en la resolución", "D": "Aumenta el tamaño del foco efectivo"}, "answer": "B", "explanation": "Aprovecha el principio del foco lineal."}, {"id": "ffe05-7-q08", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Qué ocurre con los electrones emitidos por el filamento?", "options": {"A": "Se dirigen directamente al paciente", "B": "Se convierten en fotones dentro del cátodo", "C": "Vuelven al filamento inmediatamente", "D": "El alto voltaje los atrae hacia el ánodo"}, "answer": "D", "explanation": "Al impactar en el ánodo producen rayos X y calor."}, {"id": "ffe05-7-q09", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Qué límite técnico de mA impone la carga espacial según el libro?", "options": {"A": "En torno a 1.000 mA", "B": "En torno a 100.000 mA", "C": "No existe ningún límite", "D": "En torno a 10 mA"}, "answer": "A", "explanation": "Por encima, la emisión supera la capacidad de utilización de electrones."}, {"id": "ffe05-7-q10", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Qué filamento tiene mayor longitud?", "options": {"A": "El del foco fino", "B": "Ambos son iguales", "C": "Ninguno de los dos", "D": "El del foco grueso"}, "answer": "D", "explanation": "Produce más electrones y más rayos X."}, {"id": "ffe05-7-q11", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Por qué el filamento elegido condiciona la calidad de la imagen?", "options": {"A": "Porque su tamaño determina el del foco", "B": "Porque altera el índice de la rejilla", "C": "Porque cambia el kVp aplicado", "D": "Porque modifica la filtración del haz"}, "answer": "A", "explanation": "Foco más pequeño, mejor resolución."}, {"id": "ffe05-7-q12", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Cómo se denomina la diferencia de intensidad del haz según la trayectoria de los fotones al salir del ánodo?", "options": {"A": "Efecto Compton", "B": "Efecto fotoeléctrico", "C": "Efecto anódico o talón", "D": "Efecto piezoeléctrico"}, "answer": "C", "explanation": "Es una consecuencia del principio del foco lineal."}, {"id": "ffe05-7-q13", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Qué acentúa el efecto talón?", "options": {"A": "El aumento progresivo del ángulo del ánodo con el uso", "B": "El uso del foco fino", "C": "El uso de rejilla antidifusora", "D": "La corrosión de la pista y un ángulo menor"}, "answer": "D", "explanation": "Con el uso, la pista focal se erosiona."}, {"id": "ffe05-7-q14", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Qué puede ocurrir en el ánodo con técnicas muy altas de kVp, mA y tiempo?", "options": {"A": "Un aumento de su vida útil y de su conductividad", "B": "Erosión, fusión y vaporización de la superficie", "C": "Una reducción del efecto talón", "D": "Un aumento del vacío del tubo"}, "answer": "B", "explanation": "El wolframio vaporizado se acumula en la envoltura."}, {"id": "ffe05-7-q15", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Qué tensión de red toma el libro como referencia al describir el generador?", "options": {"A": "220 V", "B": "12 kV", "C": "1.000 V", "D": "380 kV"}, "answer": "A", "explanation": "El generador la adapta a los circuitos de baja y alta tensión."}, {"id": "ffe05-7-q16", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Qué radiación es la principal causa de irradiación de los profesionales?", "options": {"A": "El haz primario", "B": "La de fuga", "C": "La dispersa", "D": "La característica"}, "answer": "C", "explanation": "Por su carácter multidireccional."}, {"id": "ffe05-7-q17", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Entre qué elementos se interpone la rejilla antidifusora?", "options": {"A": "Dentro del colimador", "B": "Entre el tubo y el paciente", "C": "Encima de la carcasa del tubo", "D": "Entre el paciente y el receptor"}, "answer": "D", "explanation": "Deja pasar sobre todo los rayos perpendiculares."}, {"id": "ffe05-7-q18", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Por qué la rejilla absorbe con más probabilidad los rayos dispersos?", "options": {"A": "Porque viajan paralelos a las láminas", "B": "Porque viajan más despacio que los primarios", "C": "Porque llegan con ángulos oblicuos", "D": "Porque tienen más energía que los primarios"}, "answer": "C", "explanation": "Impactan contra las láminas de plomo."}, {"id": "ffe05-7-q19", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Qué debe valorarse antes de usar rejilla en extremidades o en pediatría?", "options": {"A": "La marca comercial del equipo", "B": "Si la mejora de imagen compensa la mayor dosis", "C": "El color, el peso y el acabado exterior de la rejilla", "D": "El peso de la mesa de exploración"}, "answer": "B", "explanation": "En zonas pequeñas la dispersión es menor."}, {"id": "ffe05-7-q20", "category": "Mesas, estativos, exposímetros (CAE) y consola", "question": "¿Qué ofrece el display multifunción de la consola según el libro?", "options": {"A": "Solo la temperatura de la sala", "B": "Exposímetros, región anatómica, densidad y más ajustes", "C": "El historial dosimétrico completo del técnico que dispara", "D": "Únicamente el encendido del equipo"}, "answer": "B", "explanation": "Las opciones varían según el fabricante."}, {"id": "ffe05-7-q21", "category": "Mesas, estativos, exposímetros (CAE) y consola", "question": "¿Qué debe vigilarse en la rejilla para garantizar la calidad de imagen?", "options": {"A": "Su color y su peso", "B": "Su instalación, orientación y mantenimiento", "C": "Su temperatura de trabajo", "D": "Su conexión a la red eléctrica del hospital"}, "answer": "B", "explanation": "Una rejilla mal orientada produce cortes de rejilla."}, {"id": "ffe05-7-q22", "category": "Mesas, estativos, exposímetros (CAE) y consola", "question": "¿Qué parámetros debe seleccionar bien el operador aunque use CAE?", "options": {"A": "El kVp y la densidad", "B": "Solo los mAs", "C": "Ninguno", "D": "Solo el tiempo de exposición"}, "answer": "A", "explanation": "La calibración y el centrado también son fundamentales."}, {"id": "ffe05-7-q23", "category": "Receptores CR y DR y uso eficiente de los recursos", "question": "¿Cómo ayuda la imagen digital a evitar repeticiones?", "options": {"A": "Elimina la necesidad de proteger al paciente", "B": "Permite prescindir de la consola de mandos", "C": "Las imágenes no se pierden y se comparten al instante", "D": "Duplica la vida útil del tubo de rayos X y del generador"}, "answer": "C", "explanation": "Contribuye a reducir la dosis."}, {"id": "ffe05-7-q24", "category": "Receptores CR y DR y uso eficiente de los recursos", "question": "¿Qué hace el operador con un chasis de CR tras la exposición?", "options": {"A": "Lo introduce en el lector de placas", "B": "Lo expone de nuevo para fijar la imagen", "C": "Lo coloca en el colimador", "D": "Lo revela en el cuarto oscuro"}, "answer": "A", "explanation": "El lector extrae la imagen electrónicamente."}, {"id": "ffe05-7-q25", "category": "Receptores CR y DR y uso eficiente de los recursos", "question": "Según el cuadro 5.2 del libro, ¿por qué la TC de cráneo tiene menor dosis efectiva que la de tórax pese a su mayor dosis equivalente?", "options": {"A": "Porque no emplea rayos X", "B": "Porque irradia órganos menos radiosensibles", "C": "Porque utiliza menos kilovoltaje", "D": "Porque la exploración dura menos tiempo que la de tórax"}, "answer": "B", "explanation": "La dosis efectiva pondera la radiosensibilidad de los órganos."}]}, {"id": "ffe05-8", "temaNum": 5, "temaLabel": "Cap. 5", "tema": "Componentes y funcionamiento de los equipos de radiología convencional", "group": "Bloque 5.1 · Tubo, generador, restrictores, rejillas y receptores", "short": "Test 8", "title": "Cap. 5 · Componentes del equipo de rayos X · Test 8 de 8", "subtitle": "Fundamentos físicos y equipos (Síntesis) · Cap. 5: 8 tests de 25 preguntas · Estructura externa del tubo: soporte, carcasa y envoltura; Ánodo: diseño, focos y principio del foco lineal; Cátodo, filamento y emisión termoiónica; Carga térmica, efecto talón, generador y fallos del tubo; Radiación dispersa, restrictores del haz y rejillas; Mesas, estativos, exposímetros (CAE) y consola; Receptores CR y DR y uso eficiente de los recursos · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos y equipos", "questions": [{"id": "ffe05-8-q01", "category": "Estructura externa del tubo: soporte, carcasa y envoltura", "question": "¿Qué elementos de la estructura externa del tubo cita el libro?", "options": {"A": "Ánodo, cátodo y rotor", "B": "Rejilla y colimador", "C": "Soporte, carcasa y envoltura", "D": "Filamento y copa focalizadora"}, "answer": "C", "explanation": "Facilitan el manejo y protegen al operador y al equipo."}, {"id": "ffe05-8-q02", "category": "Estructura externa del tubo: soporte, carcasa y envoltura", "question": "¿Qué hay que aislar adecuadamente dentro de la carcasa por el alto voltaje?", "options": {"A": "Al paciente durante la exposición", "B": "Los cables y elementos de funcionamiento", "C": "La mesa de exploración", "D": "El receptor de imagen digital"}, "answer": "B", "explanation": "El aceite contribuye al aislamiento."}, {"id": "ffe05-8-q03", "category": "Estructura externa del tubo: soporte, carcasa y envoltura", "question": "¿Cuál de las siguientes NO es una función de la carcasa?", "options": {"A": "Generar los electrones del haz", "B": "Alojar el aceite refrigerante", "C": "Detener la radiación de fuga", "D": "Proteger mecánicamente el tubo"}, "answer": "A", "explanation": "Los electrones los genera el filamento del cátodo."}, {"id": "ffe05-8-q04", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Qué es el ánodo?", "options": {"A": "El polo negativo que emite los electrones", "B": "El dispositivo que colima el haz", "C": "El polo positivo donde impactan los electrones", "D": "El filtro que endurece el haz"}, "answer": "C", "explanation": "Actualmente suele ser rotatorio."}, {"id": "ffe05-8-q05", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Por qué el wolframio del ánodo necesita buena conductividad térmica?", "options": {"A": "Para aumentar la radiación de fuga", "B": "Para emitir electrones", "C": "Para atraer el aceite", "D": "Para disipar el calor"}, "answer": "D", "explanation": "Evita que la superficie se deforme."}, {"id": "ffe05-8-q06", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Qué parte del ánodo determina el área del punto focal efectivo?", "options": {"A": "El biselado del borde", "B": "La ventana de la carcasa", "C": "El eje del rotor", "D": "El estator"}, "answer": "A", "explanation": "El ángulo de la pista proyecta un foco más pequeño."}, {"id": "ffe05-8-q07", "category": "Ánodo: diseño, focos y principio del foco lineal", "question": "¿Qué ocurre con el foco efectivo al aumentar el ángulo del ánodo?", "options": {"A": "Disminuye", "B": "No varía", "C": "Desaparece", "D": "Aumenta"}, "answer": "D", "explanation": "A mayor ángulo, mayor foco efectivo y menor efecto talón."}, {"id": "ffe05-8-q08", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Qué describe mejor la emisión termoiónica?", "options": {"A": "La emisión de fotones por el ánodo", "B": "La atracción de electrones libres hacia el cátodo del tubo", "C": "La producción de rayos X en la rejilla", "D": "La salida de electrones del filamento al calentarse"}, "answer": "D", "explanation": "Se debe al aumento de su energía cinética al calentarse."}, {"id": "ffe05-8-q09", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Qué relación muestra el libro entre la corriente del filamento y la del tubo?", "options": {"A": "Son inversamente proporcionales entre sí en todo el rango de trabajo", "B": "No guardan ninguna relación", "C": "Pequeños aumentos de la primera elevan mucho la segunda", "D": "La del tubo siempre iguala a la del filamento"}, "answer": "C", "explanation": "El filamento trabaja a pocos amperios y el tubo a cientos de mA."}, {"id": "ffe05-8-q10", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Qué componentes focalizan geométricamente el haz de electrones?", "options": {"A": "Los del rotor del ánodo", "B": "Los de la rejilla antidifusora", "C": "Los del colimador luminoso", "D": "Los de la copa focalizadora"}, "answer": "D", "explanation": "Además, la copa se mantiene cargada negativamente."}, {"id": "ffe05-8-q11", "category": "Cátodo, filamento y emisión termoiónica", "question": "¿Qué ventajas ofrece un filamento de wolframio?", "options": {"A": "Bajo punto de fusión y gran ligereza", "B": "Alto punto de fusión y fácil emisión termoiónica", "C": "Comportamiento diamagnético y aislante a altas temperaturas", "D": "Alta presión de vapor y gran volatilidad"}, "answer": "B", "explanation": "También admite secciones finas en espiral."}, {"id": "ffe05-8-q12", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Qué unidades se usan, además de las HU, para expresar la capacidad de almacenar calor del ánodo?", "options": {"A": "Grays (Gy)", "B": "Hercios (Hz)", "C": "Teslas (T)", "D": "Kilojulios (kJ)"}, "answer": "D", "explanation": "La disipación se expresa en HU/min o en vatios."}, {"id": "ffe05-8-q13", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Qué colocación aprovecha el efecto talón al radiografiar un fémur?", "options": {"A": "Cadera hacia el cátodo", "B": "Rodilla hacia el cátodo", "C": "Cualquier orientación da igual", "D": "Fémur perpendicular al eje del tubo"}, "answer": "A", "explanation": "La parte más gruesa debe quedar bajo el lado del cátodo."}, {"id": "ffe05-8-q14", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Qué dispositivos regulan el tiempo de exposición desde la consola?", "options": {"A": "Los rectificadores", "B": "Las rejillas", "C": "Los temporizadores", "D": "Los exposímetros de bolsillo"}, "answer": "C", "explanation": "Si se usa CAE, el exposímetro corta la exposición."}, {"id": "ffe05-8-q15", "category": "Carga térmica, efecto talón, generador y fallos del tubo", "question": "¿Qué puede provocar un desequilibrio en el giro del ánodo?", "options": {"A": "Un menor efecto talón", "B": "El fallo del tubo", "C": "Una mejor calidad de imagen", "D": "Una mejor disipación del calor"}, "answer": "B", "explanation": "Puede deberse al calor sobre componentes del motor."}, {"id": "ffe05-8-q16", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Qué rejillas evitan las líneas de rejilla moviéndose durante la exposición?", "options": {"A": "Los conos de extensión", "B": "Las fijas de baja frecuencia", "C": "Las móviles", "D": "Los diafragmas de apertura"}, "answer": "C", "explanation": "El sistema se conoce como Potter-Bucky."}, {"id": "ffe05-8-q17", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "Según el cuadro del libro, ¿qué factor Bucky tiene una rejilla 8:1 a 90 kVp?", "options": {"A": "3,5", "B": "1", "C": "6", "D": "10"}, "answer": "A", "explanation": "A 70 kVp es 3 y a 120 kVp, 4."}, {"id": "ffe05-8-q18", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Qué se consigue limitando el campo al área de interés?", "options": {"A": "Más radiación dispersa en el receptor", "B": "Menos dispersión y dosis, y mejor imagen", "C": "Más dosis al paciente explorado", "D": "Un contraste peor en la imagen"}, "answer": "B", "explanation": "Es la base del uso del colimador."}, {"id": "ffe05-8-q19", "category": "Radiación dispersa, restrictores del haz y rejillas", "question": "¿Qué ajuste automático incorporan muchos colimadores?", "options": {"A": "Retiran la rejilla cuando no es necesaria", "B": "Cambian el kVp según el grosor", "C": "Seleccionan el foco más adecuado", "D": "Adaptan la apertura al tamaño del receptor"}, "answer": "D", "explanation": "Es la colimación automática."}, {"id": "ffe05-8-q20", "category": "Mesas, estativos, exposímetros (CAE) y consola", "question": "¿Qué detiene el botón de parada de emergencia de la mesa?", "options": {"A": "La red eléctrica del hospital", "B": "El giro del ánodo", "C": "El lector de CR", "D": "El movimiento de la mesa"}, "answer": "D", "explanation": "Forma parte de los controles de seguridad."}, {"id": "ffe05-8-q21", "category": "Mesas, estativos, exposímetros (CAE) y consola", "question": "¿Qué puede hacer el estativo mural además de desplazarse en vertical?", "options": {"A": "Bascular u orientarse en horizontal", "B": "Procesar las imágenes adquiridas", "C": "Hacer girar el ánodo del tubo", "D": "Emitir rayos X de forma autónoma"}, "answer": "A", "explanation": "Se adapta a diferentes proyecciones."}, {"id": "ffe05-8-q22", "category": "Mesas, estativos, exposímetros (CAE) y consola", "question": "¿Qué contiene el panel de control accesorio situado en el tubo?", "options": {"A": "El transformador de alta tensión", "B": "El lector de placas de CR", "C": "Controles de colimación y posicionamiento", "D": "El depósito de aceite refrigerante"}, "answer": "C", "explanation": "Complementa a la consola principal."}, {"id": "ffe05-8-q23", "category": "Receptores CR y DR y uso eficiente de los recursos", "question": "¿Qué necesita la CR que no necesita la DR?", "options": {"A": "Un lector de placas", "B": "Un colimador", "C": "Un tubo de rayos X", "D": "Un generador"}, "answer": "A", "explanation": "La DR integra el detector en la mesa o el estativo."}, {"id": "ffe05-8-q24", "category": "Receptores CR y DR y uso eficiente de los recursos", "question": "Según el libro, ¿de qué debe disponer todo servicio de diagnóstico por imagen?", "options": {"A": "De película radiográfica de reserva por si falla el sistema digital", "B": "De protocolos para cada situación clínica habitual", "C": "De un equipo de TC en cada sala", "D": "De un técnico por cada paciente citado"}, "answer": "B", "explanation": "Hay que obtener la máxima información con la mínima radiación."}, {"id": "ffe05-8-q25", "category": "Receptores CR y DR y uso eficiente de los recursos", "question": "¿Qué factores explican el exceso de pruebas innecesarias según el libro?", "options": {"A": "La ausencia total de normativa europea y estatal sobre justificación", "B": "La presión asistencial y la demanda de pacientes y profesionales", "C": "La gratuidad de las radiaciones ionizantes", "D": "La falta de equipos en los hospitales"}, "answer": "B", "explanation": "Se estima que un 30 % no son necesarias."}]}];
+
+let activeExamIndex = 0;
+let state = null;
+
+function $(sel){ return document.querySelector(sel); }
+function $all(sel){ return Array.from(document.querySelectorAll(sel)); }
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function showScreen(id){
+  $all('.screen').forEach(s=>s.classList.remove('active'));
+  $('#'+id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+
+const openTemas = new Set();
+const STORE_KEY = 'ffe-c05-ultimo-test';
+try{
+  const saved = localStorage.getItem(STORE_KEY);
+  const k = EXAM_BANK.findIndex(e=>e.id===saved);
+  if(k >= 0) activeExamIndex = k;
+}catch(e){}
+openTemas.add(EXAM_BANK[activeExamIndex].temaNum);
+
+function renderPicker(){
+  const wrap = $('#examPills');
+  wrap.innerHTML = '';
+  const temas = [];
+  EXAM_BANK.forEach((ex, i)=>{
+    let t = temas.find(x=>x.num===ex.temaNum);
+    if(!t){ t = {num:ex.temaNum, label:ex.temaLabel, name:ex.tema, groups:[], n:0}; temas.push(t); }
+    let g = t.groups.find(x=>x.key===ex.group);
+    if(!g){ g = {key:ex.group, items:[]}; t.groups.push(g); }
+    g.items.push(i); t.n++;
+  });
+  const active = EXAM_BANK[activeExamIndex];
+  temas.forEach(t=>{
+    const d = document.createElement('details');
+    d.className = 'tema' + (t.num===active.temaNum ? ' has-active' : '');
+    d.open = openTemas.has(t.num);
+    d.addEventListener('toggle', ()=>{ if(d.open) openTemas.add(t.num); else openTemas.delete(t.num); });
+    const s = document.createElement('summary');
+    s.innerHTML = '<span class="tema-num">' + escapeHtml(t.label || ('Tema ' + t.num)) + '</span><span class="tema-name">' + escapeHtml(t.name) + '</span><span class="tema-count">' + t.groups.length + (t.groups.length===1?' bloque · ':' bloques · ') + t.n + ' tests</span>';
+    d.appendChild(s);
+    t.groups.forEach(g=>{
+      const row = document.createElement('div');
+      row.className = 'group-row';
+      const lab = document.createElement('span');
+      lab.className = 'group-label';
+      const gm = /^(?:Bloque\s+)?(\d+(?:\.\d+)?)\s*(?:·\s*(.+))?$/.exec(g.key);
+      lab.textContent = gm ? gm[1] : g.key;
+      row.appendChild(lab);
+      const body = document.createElement('div');
+      body.className = 'group-body';
+      if(gm && gm[2]){
+        const nm = document.createElement('div');
+        nm.className = 'group-name';
+        nm.textContent = gm[2];
+        body.appendChild(nm);
+      }
+      const pills = document.createElement('div');
+      pills.className = 'pill-row';
+      g.items.forEach(i=>{
+        const p = document.createElement('div');
+        p.className = 'pill' + (i===activeExamIndex ? ' selected' : '');
+        p.textContent = EXAM_BANK[i].short;
+        p.title = EXAM_BANK[i].title;
+        p.onclick = ()=>{
+          activeExamIndex = i;
+          try{ localStorage.setItem(STORE_KEY, EXAM_BANK[i].id); }catch(e){}
+          initSetup();
+          const target = document.querySelector('#setupTitle');
+          if(target && target.scrollIntoView) target.closest('.card').scrollIntoView({behavior:'smooth', block:'start'});
+        };
+        pills.appendChild(p);
+      });
+      body.appendChild(pills);
+      row.appendChild(body);
+      d.appendChild(row);
+    });
+    wrap.appendChild(d);
+  });
+}
+
+/* ---------------- Setup screen ---------------- */
+function initSetup(){
+  const examPickerCard = $('#examPickerCard');
+  if(EXAM_BANK.length > 1){
+    examPickerCard.style.display = 'block';
+    renderPicker();
+  } else {
+    examPickerCard.style.display = 'none';
+  }
+
+  const exam = EXAM_BANK[activeExamIndex];
+  $('#examBrand').textContent = exam.brand || 'Técnico/a Radiodiagnóstico';
+  $('#examTitleText').textContent = exam.title;
+  $('#examSubtitleText').textContent = exam.subtitle || '';
+  $('#setupTitle').textContent = exam.title;
+  $('#setupSubtitle').textContent = exam.subtitle || 'Configura tu sesión de práctica antes de empezar.';
+  $('#statTotal').textContent = exam.questions.length;
+  const cats = new Set(exam.questions.map(q=>q.category));
+  $('#statCats').textContent = cats.size;
+  const optCounts = new Set(exam.questions.map(q=>Object.keys(q.options).length));
+  $('#statOpts').textContent = optCounts.size === 1 ? [...optCounts][0] : [...optCounts].sort().join('/');
+
+  const counts = [10, 25, 50, exam.questions.length];
+  const uniqCounts = Array.from(new Set(counts)).filter(n=>n<=exam.questions.length);
+  const pillRow = $('#countPills');
+  pillRow.innerHTML = '';
+  let selectedCount = exam.questions.length;
+  uniqCounts.forEach(n=>{
+    const p = document.createElement('div');
+    p.className = 'pill' + (n===selectedCount ? ' selected':'');
+    p.textContent = (n===exam.questions.length) ? 'Todas (' + n + ')' : n;
+    p.dataset.n = n;
+    p.onclick = ()=>{
+      $all('#countPills .pill').forEach(el=>el.classList.remove('selected'));
+      p.classList.add('selected');
+      pillRow.dataset.selected = n;
+    };
+    pillRow.appendChild(p);
+  });
+  pillRow.dataset.selected = selectedCount;
+
+  $all('.toggle-opt').forEach(t=>{
+    t.onclick = ()=>{
+      $all('.toggle-opt').forEach(x=>x.classList.remove('selected'));
+      t.classList.add('selected');
+      $('#modeToggle').dataset.mode = t.dataset.mode;
+    };
+  });
+  if(!$('#modeToggle').dataset.mode) $('#modeToggle').dataset.mode = 'study';
+
+  $('#startBtn').onclick = ()=>{
+    const n = parseInt(pillRow.dataset.selected, 10);
+    const mode = $('#modeToggle').dataset.mode;
+    const doShuffleQ = $('#shuffleQ').checked;
+    const doShuffleA = $('#shuffleA').checked;
+    startExam(exam, n, mode, doShuffleQ, doShuffleA);
+  };
+}
+
+/* ---------------- Build exam state ---------------- */
+function buildQuestions(exam, n, doShuffleQ, doShuffleA){
+  let pool = exam.questions.slice();
+  if(doShuffleQ) pool = shuffle(pool);
+  pool = pool.slice(0, n);
+
+  return pool.map(q=>{
+    const letters = Object.keys(q.options);
+    let order = letters.slice();
+    if(doShuffleA){
+      order = shuffle(order);
+      const isAnchor = L => /^(todas|ninguna)\b/i.test(q.options[L]);
+      order = order.filter(L=>!isAnchor(L)).concat(order.filter(isAnchor));
+    }
+    const options = order.map((L,i) => ({ letter:L, display:'ABCDEFGH'[i] || L, text:q.options[L] }));
+    return {
+      id:q.id,
+      category:q.category,
+      question:q.question,
+      options: options,
+      correctOriginalLetter: q.answer,
+      explanation: q.explanation || '',
+      selected: null,
+      flagged: false
+    };
+  });
+}
+
+function startExam(exam, n, mode, doShuffleQ, doShuffleA){
+  state = {
+    exam,
+    mode,
+    questions: buildQuestions(exam, n, doShuffleQ, doShuffleA),
+    current: 0
+  };
+  $('#headerReadout').style.display = 'block';
+  $('#progressTrack').style.display = 'block';
+  renderQuestion();
+  showScreen('screen-quiz');
+}
+
+/* ---------------- Quiz screen ---------------- */
+function renderQuestion(){
+  const total = state.questions.length;
+  const idx = state.current;
+  const q = state.questions[idx];
+
+  $('#readoutValue').textContent = 'Q ' + String(idx+1).padStart(3,'0') + '/' + String(total).padStart(3,'0');
+  $('#readoutLabel').textContent = state.mode === 'study' ? 'modo estudio' : 'modo examen';
+  $('#progressFill').style.width = (((idx)/total)*100) + '%';
+
+  $('#qCategory').textContent = q.category;
+  $('#qText').textContent = q.question;
+
+  $('#flagBtn').classList.toggle('flagged', q.flagged);
+  $('#flagLabel').textContent = q.flagged ? 'Marcada' : 'Marcar';
+  $('#flagBtn').onclick = ()=>{ q.flagged = !q.flagged; renderQuestion(); };
+
+  const optWrap = $('#qOptions');
+  optWrap.innerHTML = '';
+  const feedback = $('#feedbackLine');
+  feedback.innerHTML = '';
+
+  const answered = q.selected !== null;
+  const revealNow = state.mode === 'study' && answered;
+
+  q.options.forEach(opt=>{
+    const row = document.createElement('button');
+    row.className = 'option';
+    row.type = 'button';
+
+    const isSelected = q.selected === opt.letter;
+    const isCorrectOpt = opt.letter === q.correctOriginalLetter;
+
+    if(revealNow){
+      row.classList.add('disabled');
+      if(isCorrectOpt) row.classList.add('correct');
+      else if(isSelected && !isCorrectOpt) row.classList.add('incorrect');
+      else row.classList.add('dim');
+    } else if(isSelected){
+      row.classList.add('selected');
+    }
+
+    row.innerHTML = '<span class="option-badge">'+opt.display+'</span><span>'+escapeHtml(opt.text)+'</span>';
+
+    row.onclick = ()=>{
+      if(state.mode === 'study' && q.selected !== null) return;
+      q.selected = opt.letter;
+      renderQuestion();
+    };
+    optWrap.appendChild(row);
+  });
+
+  if(revealNow){
+    const correct = q.selected === q.correctOriginalLetter;
+    let html = '<div class="feedback-line ' + (correct?'good':'bad') + '">' +
+      (correct ? '✓ Correcto.' : '✕ Incorrecto — la respuesta correcta es la ' + q.options.find(o=>o.letter===q.correctOriginalLetter).display + '.') +
+      '</div>';
+    if(q.explanation){
+      html += '<div class="explain-box"><span class="explain-label">Explicación</span>' + escapeHtml(q.explanation) + '</div>';
+    }
+    feedback.innerHTML = html;
+  }
+
+  $('#prevBtn').disabled = idx === 0;
+  $('#prevBtn').onclick = ()=>{ state.current = Math.max(0, idx-1); renderQuestion(); };
+
+  const isLast = idx === total-1;
+  $('#nextBtn').textContent = isLast ? 'Finalizar →' : 'Siguiente →';
+  $('#nextBtn').onclick = ()=>{
+    if(isLast){ finishExam(); }
+    else { state.current = Math.min(total-1, idx+1); renderQuestion(); }
+  };
+
+  renderDots();
+}
+
+function renderDots(){
+  const wrap = $('#navDots');
+  wrap.innerHTML = '';
+  state.questions.forEach((q,i)=>{
+    const d = document.createElement('div');
+    d.className = 'nav-dot' +
+      (i===state.current ? ' current':'') +
+      (q.flagged ? ' flagged': (q.selected!==null ? ' answered':''));
+    d.title = 'Pregunta ' + (i+1);
+    d.style.cursor='pointer';
+    d.onclick = ()=>{ state.current = i; renderQuestion(); };
+    wrap.appendChild(d);
+  });
+}
+
+function escapeHtml(s){
+  const div = document.createElement('div');
+  div.textContent = s;
+  return div.innerHTML;
+}
+
+/* ---------------- Results screen ---------------- */
+function finishExam(){
+  const qs = state.questions;
+  const total = qs.length;
+  let good=0, bad=0, skip=0;
+  const byCat = {};
+
+  qs.forEach(q=>{
+    if(!byCat[q.category]) byCat[q.category] = {good:0,total:0};
+    byCat[q.category].total++;
+    if(q.selected === null) skip++;
+    else if(q.selected === q.correctOriginalLetter){ good++; byCat[q.category].good++; }
+    else bad++;
+  });
+
+  const pct = Math.round((good/total)*100);
+  $('#scoreBig').innerHTML = pct + '<span>%</span>';
+  $('#countGood').textContent = good;
+  $('#countBad').textContent = bad;
+  $('#countSkip').textContent = skip;
+  $('#reportExamTitle').textContent = state.exam.title;
+  $('#reportDate').textContent = 'Informe de resultados · ' + total + ' preguntas · modo ' + (state.mode==='study'?'estudio':'examen');
+
+  const bd = $('#breakdownList');
+  bd.innerHTML = '';
+  Object.keys(byCat).sort((a,b)=>byCat[b].total-byCat[a].total).forEach(cat=>{
+    const c = byCat[cat];
+    const pctCat = Math.round((c.good/c.total)*100);
+    const row = document.createElement('div');
+    row.className = 'breakdown-row';
+    row.innerHTML =
+      '<div class="breakdown-label">'+escapeHtml(cat)+'</div>' +
+      '<div class="breakdown-bar-track"><div class="breakdown-bar-fill" style="width:'+pctCat+'%"></div></div>' +
+      '<div class="breakdown-frac">'+c.good+'/'+c.total+'</div>';
+    bd.appendChild(row);
+  });
+
+  const reviewWrap = $('#reviewList');
+  reviewWrap.innerHTML = '';
+  const missed = qs.filter(q=>q.selected !== q.correctOriginalLetter);
+  $('#reviewEmptyNote').style.display = missed.length ? 'none' : 'block';
+  missed.forEach((q,i)=>{
+    const selOpt = q.selected ? q.options.find(o=>o.letter===q.selected) : null;
+    const yourText = selOpt ? (selOpt.display + '. ' + selOpt.text) : '(sin responder)';
+    const correctOpt = q.options.find(o=>o.letter===q.correctOriginalLetter);
+    const correctText = correctOpt.display + '. ' + correctOpt.text;
+    const item = document.createElement('div');
+    item.className = 'review-item';
+    item.innerHTML =
+      '<div class="review-q"><span class="review-num">'+(i+1)+'.</span>'+escapeHtml(q.question)+'</div>' +
+      '<div class="review-answers">' +
+        '<div class="wrong">Tu respuesta: '+escapeHtml(yourText)+'</div>' +
+        '<div class="right">Correcta: '+escapeHtml(correctText)+'</div>' +
+      '</div>' +
+      (q.explanation ? '<div class="review-explain"><b>Explicación:</b> '+escapeHtml(q.explanation)+'</div>' : '');
+    reviewWrap.appendChild(item);
+  });
+
+  $('#headerReadout').style.display = 'none';
+  $('#progressTrack').style.display = 'none';
+
+  $('#reviewMissedBtn').style.display = missed.length ? 'inline-block' : 'none';
+  $('#reviewMissedBtn').onclick = ()=>{
+    state = {
+      exam: state.exam,
+      mode: 'study',
+      questions: missed.map(q=>({...q, selected:null, flagged:false, options:q.options.slice()})),
+      current: 0
+    };
+    $('#headerReadout').style.display = 'block';
+    $('#progressTrack').style.display = 'block';
+    renderQuestion();
+    showScreen('screen-quiz');
+  };
+
+  $('#restartSameBtn').onclick = ()=>{
+    state.questions.forEach(q=>{ q.selected = null; q.flagged = false; });
+    state.current = 0;
+    $('#headerReadout').style.display = 'block';
+    $('#progressTrack').style.display = 'block';
+    renderQuestion();
+    showScreen('screen-quiz');
+  };
+
+  $('#newSetupBtn').onclick = ()=>{
+    initSetup();
+    showScreen('screen-setup');
+  };
+
+  showScreen('screen-results');
+}
+
+/* ---------------- Init ---------------- */
+initSetup();
+</script>
+</body>
+</html>

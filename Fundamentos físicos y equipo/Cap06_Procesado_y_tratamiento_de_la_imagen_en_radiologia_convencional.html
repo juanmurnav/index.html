@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cap. 6 · Procesado de la imagen radiológica · Tests</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EEF2F5; --bg-grid:#E3E9ED; --surface:#FFFFFF; --ink:#152029; --ink-soft:#5B6B78; --ink-faint:#8C99A4; --line:#DCE3E8;
+    --accent:#155E92; --accent-strong:#0E4B77; --accent-glow:rgba(21,94,146,0.16); --accent-glow-strong:rgba(21,94,146,0.30);
+    --amber:#C4841D; --amber-bg:#FBF1DF; --good:#1C8A5E; --good-bg:#E4F5EC; --good-line:#B7E3CB; --bad:#C33F3F; --bad-bg:#FBEAEA; --bad-line:#F0BFBF;
+    --explain-bg:#F3F7FA; --radius:14px;
+    --serif-mono:'IBM Plex Mono', ui-monospace, monospace; --sans:'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --shadow-card:0 1px 2px rgba(21,32,41,0.04), 0 12px 32px -12px rgba(21,94,146,0.18);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{font-family:var(--sans);background:radial-gradient(ellipse 900px 500px at 15% -10%, var(--accent-glow), transparent 60%),radial-gradient(ellipse 700px 500px at 100% 0%, rgba(21,94,146,0.08), transparent 55%),var(--bg);color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased;}
+  a{color:inherit;}
+  .app{max-width:880px;margin:0 auto;padding:28px 20px 80px;}
+  .app-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:28px;}
+  .brand{display:flex;flex-direction:column;gap:4px;}
+  .brand-mark{display:flex;align-items:center;gap:10px;}
+  .brand-glyph{width:30px;height:30px;border-radius:8px;background:linear-gradient(155deg, var(--accent), var(--accent-strong));display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px -4px var(--accent-glow-strong);flex-shrink:0;}
+  .brand-glyph svg{width:16px;height:16px;}
+  .brand-name{font-family:var(--serif-mono);font-size:12.5px;letter-spacing:0.14em;text-transform:uppercase;color:var(--ink-soft);font-weight:600;}
+  .exam-title{font-size:20px;font-weight:700;letter-spacing:-0.01em;max-width:46ch;}
+  .exam-subtitle{font-size:13px;color:var(--ink-soft);}
+  .readout{font-family:var(--serif-mono);text-align:right;flex-shrink:0;}
+  .readout-value{font-size:22px;font-weight:600;color:var(--accent-strong);line-height:1;}
+  .readout-label{font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-faint);margin-top:4px;}
+  .progress-track{height:5px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:26px;}
+  .progress-fill{height:100%;background:linear-gradient(90deg, var(--accent), #3F9BCF);border-radius:99px;transition:width .35s ease;width:0%;}
+  .screen{display:none;}
+  .screen.active{display:block;animation:rise .32s ease both;}
+  @keyframes rise{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+  .card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--line);box-shadow:var(--shadow-card);}
+  .intro-card{padding:30px 30px 28px;margin-bottom:18px;}
+  .intro-eyebrow{font-family:var(--serif-mono);font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:10px;}
+  .intro-card h1{font-size:26px;line-height:1.25;margin:0 0 10px;letter-spacing:-0.01em;}
+  .intro-card p{color:var(--ink-soft);font-size:14.5px;line-height:1.6;margin:0;max-width:62ch;}
+  .intro-stats{display:flex;gap:22px;margin-top:22px;padding-top:20px;border-top:1px dashed var(--line);}
+  .intro-stat b{display:block;font-family:var(--serif-mono);font-size:20px;color:var(--ink);}
+  .intro-stat span{font-size:11.5px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:0.06em;}
+  .option-group{margin-bottom:20px;}
+  .option-group-label{font-size:12px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:10px;display:block;}
+  .pill-row{display:flex;flex-wrap:wrap;gap:8px;}
+  .pill{font-family:var(--sans);font-size:14px;font-weight:500;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink-soft);cursor:pointer;transition:all .15s ease;}
+  .pill:hover{border-color:var(--accent);color:var(--ink);}
+  .pill.selected{background:var(--accent);border-color:var(--accent);color:#fff;}
+
+  #examPills{display:block;}
+  .tema{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:#fff;overflow:hidden;}
+  .tema:last-child{margin-bottom:0;}
+  .tema>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 16px;font-size:14.5px;user-select:none;}
+  .tema>summary::-webkit-details-marker{display:none;}
+  .tema>summary::before{content:'';width:7px;height:7px;border-right:2px solid var(--ink-faint);border-bottom:2px solid var(--ink-faint);transform:rotate(-45deg);transition:transform .15s ease;flex-shrink:0;margin-right:2px;}
+  .tema[open]>summary::before{transform:rotate(45deg);}
+  .tema>summary:hover .tema-name{color:var(--accent-strong);}
+  .tema-num{font-family:var(--serif-mono);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-strong);flex-shrink:0;min-width:62px;}
+  .tema-name{font-weight:600;color:var(--ink);flex:1;}
+  .tema-count{font-size:12px;color:var(--ink-faint);flex-shrink:0;}
+  .tema.has-active{border-color:var(--accent);}
+  .group-row{display:flex;gap:14px;align-items:flex-start;padding:2px 16px 14px 37px;}
+  .group-label{font-family:var(--serif-mono);font-weight:700;font-size:15px;color:var(--accent-strong);width:42px;padding-top:7px;flex-shrink:0;}
+  .group-row .pill{padding:7px 12px;font-size:13px;}
+  .group-body{flex:1;min-width:0;}
+  .group-name{font-size:12.5px;line-height:1.45;color:var(--ink-soft);margin:8px 0 9px;}
+  @media (max-width:600px){.group-row{padding-left:16px;flex-direction:column;gap:6px;}.group-label{padding-top:0;}.group-name{margin-top:0;}.tema-count{display:none;}}
+  .pill small{opacity:.75;font-weight:400;margin-left:2px;}
+  .toggle-row{display:flex;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;width:fit-content;}
+  .toggle-opt{padding:10px 16px;font-size:14px;font-weight:500;cursor:pointer;color:var(--ink-soft);border-right:1px solid var(--line);}
+  .toggle-opt:last-child{border-right:none;}
+  .toggle-opt.selected{background:var(--accent);color:#fff;}
+  .check-row{display:flex;align-items:center;gap:9px;font-size:14px;color:var(--ink-soft);cursor:pointer;user-select:none;}
+  .check-row input{width:16px;height:16px;accent-color:var(--accent);cursor:pointer;}
+  .btn{font-family:var(--sans);font-size:15px;font-weight:600;padding:13px 26px;border-radius:11px;border:none;cursor:pointer;transition:transform .12s ease, box-shadow .12s ease, opacity .12s ease;}
+  .btn:active{transform:translateY(1px);}
+  .btn-primary{background:linear-gradient(155deg, var(--accent), var(--accent-strong));color:#fff;box-shadow:0 10px 24px -10px var(--accent-glow-strong);}
+  .btn-primary:hover{box-shadow:0 14px 28px -10px var(--accent-glow-strong);}
+  .btn-ghost{background:#fff;color:var(--ink);border:1px solid var(--line);}
+  .btn-ghost:hover{border-color:var(--accent);color:var(--accent-strong);}
+  .btn[disabled]{opacity:.45;cursor:not-allowed;}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;}
+  .quiz-card{position:relative;padding:34px 34px 28px;margin-bottom:18px;}
+  .quiz-card::before,.quiz-card::after{content:"";position:absolute;width:18px;height:18px;border:2px solid var(--accent-glow-strong);opacity:.9;}
+  .quiz-card::before{top:10px;left:10px;border-right:none;border-bottom:none;border-radius:4px 0 0 0;}
+  .quiz-card::after{bottom:10px;right:10px;border-left:none;border-top:none;border-radius:0 0 4px 0;}
+  .q-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+  .q-category{font-family:var(--serif-mono);font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-glow);padding:4px 10px;border-radius:999px;font-weight:600;}
+  .flag-btn{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;color:var(--ink-faint);background:none;border:none;cursor:pointer;padding:4px 6px;}
+  .flag-btn svg{width:15px;height:15px;}
+  .flag-btn.flagged{color:var(--amber);}
+  .q-text{font-size:18.5px;line-height:1.5;font-weight:600;letter-spacing:-0.005em;margin-bottom:22px;}
+  .options{display:flex;flex-direction:column;gap:10px;}
+  .option{display:flex;align-items:center;gap:14px;padding:13px 16px;border-radius:11px;border:1.5px solid var(--line);background:#fff;cursor:pointer;text-align:left;font-family:var(--sans);font-size:15px;color:var(--ink);line-height:1.45;transition:border-color .12s ease, background .12s ease;}
+  .option:hover{border-color:var(--accent);background:#F7FAFC;}
+  .option-badge{flex-shrink:0;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:var(--serif-mono);font-size:12.5px;font-weight:600;color:var(--ink-soft);background:#fff;transition:all .12s ease;}
+  .option.selected{border-color:var(--accent);background:var(--accent-glow);}
+  .option.selected .option-badge{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .option.correct{border-color:var(--good-line);background:var(--good-bg);}
+  .option.correct .option-badge{background:var(--good);border-color:var(--good);color:#fff;}
+  .option.incorrect{border-color:var(--bad-line);background:var(--bad-bg);}
+  .option.incorrect .option-badge{background:var(--bad);border-color:var(--bad);color:#fff;}
+  .option.disabled{cursor:default;}
+  .option.dim{opacity:.55;}
+  .feedback-line{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:13.5px;font-weight:500;padding:10px 14px;border-radius:10px;}
+  .feedback-line.good{color:var(--good);background:var(--good-bg);}
+  .feedback-line.bad{color:var(--bad);background:var(--bad-bg);}
+  .explain-box{margin-top:10px;padding:14px 16px;border-radius:10px;background:var(--explain-bg);border:1px solid var(--line);border-left:3px solid var(--accent);font-size:14.5px;line-height:1.62;color:var(--ink);animation:rise .25s ease both;}
+  .explain-label{display:block;font-size:12px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:var(--accent-strong);margin-bottom:5px;}
+  .review-explain{margin-top:8px;padding:9px 12px;border-radius:8px;background:var(--explain-bg);border-left:3px solid var(--accent);font-size:13px;line-height:1.6;color:var(--ink-soft);}
+  .review-explain b{color:var(--accent-strong);font-weight:600;}
+  .quiz-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  .quiz-nav .btn{padding:11px 20px;font-size:14px;}
+  .nav-dots{display:flex;gap:5px;flex-wrap:wrap;max-width:280px;justify-content:center;}
+  .nav-dot{width:7px;height:7px;border-radius:50%;background:var(--line);}
+  .nav-dot.answered{background:var(--accent);}
+  .nav-dot.current{background:var(--accent-strong);transform:scale(1.5);}
+  .nav-dot.flagged{background:var(--amber);}
+  .report-header{padding:34px 34px 26px;margin-bottom:18px;}
+  .report-eyebrow{font-family:var(--serif-mono);font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:6px;}
+  .report-title{font-size:22px;font-weight:700;margin-bottom:22px;}
+  .score-row{display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap;}
+  .score-big{font-family:var(--serif-mono);font-size:56px;font-weight:700;line-height:1;color:var(--accent-strong);}
+  .score-big span{font-size:24px;color:var(--ink-faint);font-weight:500;}
+  .score-detail{display:flex;gap:22px;padding-bottom:6px;}
+  .score-detail div b{display:block;font-family:var(--serif-mono);font-size:19px;}
+  .score-detail div span{font-size:11.5px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.05em;}
+  .sd-good b{color:var(--good);} .sd-bad b{color:var(--bad);} .sd-skip b{color:var(--ink-faint);}
+  .section-card{padding:26px 30px;margin-bottom:18px;}
+  .section-title{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin-bottom:18px;}
+  .breakdown-row{display:flex;align-items:center;gap:14px;margin-bottom:12px;font-size:13.5px;}
+  .breakdown-row:last-child{margin-bottom:0;}
+  .breakdown-label{width:190px;flex-shrink:0;color:var(--ink-soft);}
+  .breakdown-bar-track{flex:1;height:8px;background:var(--line);border-radius:99px;overflow:hidden;}
+  .breakdown-bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg, var(--accent), #3F9BCF);}
+  .breakdown-frac{font-family:var(--serif-mono);width:52px;text-align:right;color:var(--ink-faint);flex-shrink:0;}
+  .review-item{padding:16px 0;border-bottom:1px solid var(--line);}
+  .review-item:last-child{border-bottom:none;}
+  .review-q{font-size:14.5px;font-weight:600;margin-bottom:8px;line-height:1.5;}
+  .review-num{color:var(--ink-faint);font-family:var(--serif-mono);font-weight:500;margin-right:6px;}
+  .review-answers{font-size:13px;line-height:1.7;}
+  .review-answers .wrong{color:var(--bad);} .review-answers .right{color:var(--good);}
+  .empty-note{font-size:14px;color:var(--ink-soft);text-align:center;padding:10px 0;}
+  footer.credits{text-align:center;font-size:11.5px;color:var(--ink-faint);margin-top:34px;line-height:1.6;}
+  @media (max-width:600px){
+    .app{padding:18px 14px 60px;} .quiz-card{padding:24px 18px 22px;} .intro-card{padding:22px 20px;} .score-row{gap:16px;}
+    .breakdown-label{width:128px;font-size:12.5px;} .app-header{flex-direction:column;} .readout{text-align:left;}
+  }
+  :focus-visible{outline:2.5px solid var(--accent);outline-offset:2px;}
+  @media (prefers-reduced-motion: reduce){*{animation-duration:0.001ms !important;transition-duration:0.001ms !important;}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="app-header">
+    <div class="brand">
+      <div class="brand-mark">
+        <div class="brand-glyph">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="18" height="18" rx="3" stroke="white" stroke-width="1.8"/><path d="M8 12h8M12 8v8" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+        <span class="brand-name" id="examBrand">OPE Técnico/a Radiodiagnóstico</span>
+      </div>
+      <div class="exam-title" id="examTitleText">&nbsp;</div>
+      <div class="exam-subtitle" id="examSubtitleText"></div>
+    </div>
+    <div class="readout" id="headerReadout" style="display:none;">
+      <div class="readout-value" id="readoutValue">Q 000/000</div>
+      <div class="readout-label" id="readoutLabel">en curso</div>
+    </div>
+  </div>
+
+  <div class="progress-track" id="progressTrack" style="display:none;">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <!-- SETUP SCREEN -->
+  <section class="screen active" id="screen-setup">
+    <div class="card intro-card" id="examPickerCard" style="display:none;">
+      <span class="option-group-label">Elige capítulo, bloque y test</span>
+      <div class="pill-row" id="examPills"></div>
+    </div>
+
+    <div class="card intro-card">
+      <div class="intro-eyebrow">Cuestionario tipo test · Modo práctica</div>
+      <h1 id="setupTitle">Preparación del examen</h1>
+      <p id="setupSubtitle"></p>
+      <div class="intro-stats">
+        <div class="intro-stat"><b id="statTotal">0</b><span>Preguntas</span></div>
+        <div class="intro-stat"><b id="statCats">0</b><span>Apartados</span></div>
+        <div class="intro-stat"><b id="statOpts">4</b><span>Opciones / pregunta</span></div>
+      </div>
+    </div>
+
+    <div class="card intro-card">
+      <div class="option-group">
+        <span class="option-group-label">Número de preguntas</span>
+        <div class="pill-row" id="countPills"></div>
+      </div>
+
+      <div class="option-group">
+        <span class="option-group-label">Modo</span>
+        <div class="toggle-row" id="modeToggle">
+          <div class="toggle-opt selected" data-mode="study">Estudio · corrige y explica al momento</div>
+          <div class="toggle-opt" data-mode="exam">Examen · corrige y explica al final</div>
+        </div>
+      </div>
+
+      <div class="option-group">
+        <span class="option-group-label">Orden</span>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <label class="check-row"><input type="checkbox" id="shuffleQ" checked> Orden aleatorio de las preguntas</label>
+          <label class="check-row"><input type="checkbox" id="shuffleA" checked> Orden aleatorio de las respuestas (A/B/C/D)</label>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="startBtn">Empezar examen →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUIZ SCREEN -->
+  <section class="screen" id="screen-quiz">
+    <div class="card quiz-card">
+      <div class="q-meta">
+        <span class="q-category" id="qCategory">Categoría</span>
+        <button class="flag-btn" id="flagBtn" title="Marcar para repasar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3v18M5 4h11l-3 4 3 4H5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="flagLabel">Marcar</span>
+        </button>
+      </div>
+      <div class="q-text" id="qText">Pregunta</div>
+      <div class="options" id="qOptions"></div>
+      <div id="feedbackLine"></div>
+    </div>
+
+    <div class="quiz-nav">
+      <button class="btn btn-ghost" id="prevBtn">← Anterior</button>
+      <div class="nav-dots" id="navDots"></div>
+      <button class="btn btn-primary" id="nextBtn">Siguiente →</button>
+    </div>
+  </section>
+
+  <!-- RESULTS SCREEN -->
+  <section class="screen" id="screen-results">
+    <div class="card report-header">
+      <div class="report-eyebrow" id="reportDate">Informe de resultados</div>
+      <div class="report-title" id="reportExamTitle">Resultado</div>
+      <div class="score-row">
+        <div class="score-big" id="scoreBig">0<span>%</span></div>
+        <div class="score-detail">
+          <div class="sd-good"><b id="countGood">0</b><span>Correctas</span></div>
+          <div class="sd-bad"><b id="countBad">0</b><span>Falladas</span></div>
+          <div class="sd-skip"><b id="countSkip">0</b><span>En blanco</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card section-card">
+      <div class="section-title">Resultado por apartado del tema</div>
+      <div id="breakdownList"></div>
+    </div>
+
+    <div class="card section-card">
+      <div class="section-title">Preguntas a repasar</div>
+      <div id="reviewList"></div>
+      <div class="empty-note" id="reviewEmptyNote" style="display:none;">¡Ninguna pregunta fallada o en blanco — resultado perfecto!</div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="reviewMissedBtn">Repasar solo las falladas</button>
+      <button class="btn btn-ghost" id="restartSameBtn">Repetir mismo examen</button>
+      <button class="btn btn-ghost" id="newSetupBtn">Nueva configuración</button>
+    </div>
+  </section>
+
+  <footer class="credits">Fundamentos físicos y equipos (López Moranchel y Maurelos, Síntesis, 2.ª ed.) · Cap. 6: Procesado y tratamiento de la imagen en radiología convencional · 8 tests × 25 preguntas (200 preguntas nuevas) · Explicación tras cada respuesta · Respuesta correcta repartida entre A, B, C y D · Longitud de las opciones equilibrada · Estilo de los exámenes TER de Osasunbidea · Normativa española vigente (RD 1029/2022, RD 601/2019) · Sin imágenes · Material de uso personal para la OPE de Técnico/a Especialista en Radiodiagnóstico</footer>
+</div>
+
+<script>
+
+const EXAM_BANK = [{"id": "ffe06-1", "temaNum": 6, "temaLabel": "Cap. 6", "tema": "Procesado y tratamiento de la imagen en radiología convencional", "group": "Bloque 6.1 · Película, intensificador, imagen digital y calidad", "short": "Test 1", "title": "Cap. 6 · Procesado de la imagen radiológica · Test 1 de 8", "subtitle": "Fundamentos físicos y equipos (Síntesis) · Cap. 6: 8 tests de 25 preguntas · Imagen analógica y película radiográfica; Pantallas de refuerzo, chasis y luminiscencia; Intensificador de imagen y radioscopia; Identificación de la imagen e imagen digital; Radiografía computarizada (CR); Radiografía digital directa: CCD, paneles TFT y recuento de fotones; Factores que condicionan la calidad de la imagen · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos y equipos", "questions": [{"id": "ffe06-1-q01", "category": "Imagen analógica y película radiográfica", "question": "¿De qué está compuesta la emulsión de la película radiográfica?", "options": {"A": "Haluros de plata", "B": "Selenio amorfo depositado sobre vidrio", "C": "Óxido de gadolinio activado con terbio", "D": "Fluorohaluro de bario activado con europio"}, "answer": "A", "explanation": "Un 98 % de bromuro de plata y un 2 % de yoduro de plata."}, {"id": "ffe06-1-q02", "category": "Imagen analógica y película radiográfica", "question": "¿Qué tres procesos sigue una película radiográfica para obtener la imagen?", "options": {"A": "Excitación, captura y amplificación", "B": "Revelado, lavado y digitalización", "C": "Exposición, lectura láser y borrado", "D": "Exposición, revelado y fijación"}, "answer": "D", "explanation": "El revelado y la fijación son procesos químicos."}, {"id": "ffe06-1-q03", "category": "Imagen analógica y película radiográfica", "question": "¿Cómo se denomina la imagen invisible que se forma en la película tras la exposición, antes del revelado?", "options": {"A": "Imagen latente", "B": "Imagen fantasma", "C": "Imagen residual", "D": "Imagen virtual"}, "answer": "A", "explanation": "El revelador la amplifica al convertir los iones de plata en plata metálica."}, {"id": "ffe06-1-q04", "category": "Pantallas de refuerzo, chasis y luminiscencia", "question": "¿Qué función tienen las pantallas de refuerzo?", "options": {"A": "Convertir los rayos X en luz visible", "B": "Reducir la radiación dispersa que llega a la película", "C": "Almacenar la imagen latente durante horas", "D": "Convertir la luz visible en carga eléctrica"}, "answer": "A", "explanation": "La luz emitida impresiona la película, lo que reduce la dosis necesaria."}, {"id": "ffe06-1-q05", "category": "Pantallas de refuerzo, chasis y luminiscencia", "question": "Los materiales que emiten luz solo mientras dura el estímulo se denominan:", "options": {"A": "Termoluminiscentes", "B": "Fosforescentes", "C": "Fluorescentes", "D": "Piezoeléctricos"}, "answer": "C", "explanation": "Los fosforescentes siguen emitiendo luz cuando cesa el estímulo."}, {"id": "ffe06-1-q06", "category": "Pantallas de refuerzo, chasis y luminiscencia", "question": "¿Cuántas pantallas de refuerzo lleva el chasis de mamografía para película?", "options": {"A": "Dos", "B": "Tres", "C": "Una", "D": "Ninguna"}, "answer": "C", "explanation": "La mayoría de los chasis convencionales llevan dos."}, {"id": "ffe06-1-q07", "category": "Intensificador de imagen y radioscopia", "question": "¿En qué consiste la radioscopia o fluoroscopia?", "options": {"A": "En obtener imágenes de forma continua y en tiempo real", "B": "En obtener una única imagen estática de alta resolución", "C": "En medir la dosis que recibe el paciente", "D": "En registrar la imagen en placas fotoestimulables"}, "answer": "A", "explanation": "Se usa en quirófano y en radiología intervencionista."}, {"id": "ffe06-1-q08", "category": "Intensificador de imagen y radioscopia", "question": "¿De qué material suele ser el fotocátodo de un intensificador de imagen?", "options": {"A": "Plomo y estaño", "B": "Selenio amorfo", "C": "Wolframio y renio", "D": "Cesio y antimonio"}, "answer": "D", "explanation": "Emite electrones al absorber la luz del fósforo de entrada."}, {"id": "ffe06-1-q09", "category": "Intensificador de imagen y radioscopia", "question": "¿Cuánto puede aumentar el brillo en un intensificador de imagen según el libro?", "options": {"A": "Entre 2 y 5 veces", "B": "Más de un millón de veces", "C": "Entre 5.000 y 30.000 veces", "D": "Unas 100 veces"}, "answer": "C", "explanation": "Por la aceleración de los electrones y la diferencia de tamaño entre fósforos."}, {"id": "ffe06-1-q10", "category": "Intensificador de imagen y radioscopia", "question": "¿Qué elemento del intensificador emite la luz que capta la cámara de televisión?", "options": {"A": "El fotocátodo", "B": "El fósforo de entrada", "C": "La lente electrostática", "D": "El fósforo de salida"}, "answer": "D", "explanation": "Los electrones acelerados impactan en él."}, {"id": "ffe06-1-q11", "category": "Identificación de la imagen e imagen digital", "question": "¿Qué determina la resolución espacial de una imagen digital?", "options": {"A": "La velocidad del procesador del equipo", "B": "El brillo del monitor de diagnóstico", "C": "El número de píxeles de la matriz", "D": "El número de bits por píxel"}, "answer": "C", "explanation": "Cuantas más filas y columnas, mejor resolución espacial."}, {"id": "ffe06-1-q12", "category": "Identificación de la imagen e imagen digital", "question": "¿Cuántos niveles de gris puede representar un píxel de 12 bits?", "options": {"A": "65.536", "B": "256", "C": "1.024", "D": "4.096"}, "answer": "D", "explanation": "2¹² = 4.096."}, {"id": "ffe06-1-q13", "category": "Identificación de la imagen e imagen digital", "question": "¿Qué número total de píxeles tiene una imagen de 1.024 × 1.024?", "options": {"A": "2.048", "B": "1.048.576", "C": "1.024", "D": "102.400"}, "answer": "B", "explanation": "Es el producto de filas por columnas."}, {"id": "ffe06-1-q14", "category": "Identificación de la imagen e imagen digital", "question": "¿Cómo es la curva característica de los detectores digitales?", "options": {"A": "Escalonada", "B": "Sigmoide", "C": "Lineal", "D": "Exponencial decreciente"}, "answer": "C", "explanation": "La de la película es sigmoide, útil solo en su parte central."}, {"id": "ffe06-1-q15", "category": "Radiografía computarizada (CR)", "question": "¿Cuál es el elemento activo de las láminas de memoria de la CR?", "options": {"A": "Fluorohaluro de bario activado con europio", "B": "Yoduro de cesio activado con talio", "C": "Selenio amorfo con transistores de película fina", "D": "Bromuro de plata con yoduro de plata"}, "answer": "A", "explanation": "Es un fósforo fotoestimulable."}, {"id": "ffe06-1-q16", "category": "Radiografía computarizada (CR)", "question": "¿Qué ocurre con los electrones liberados por la radiación en la lámina de CR?", "options": {"A": "Se convierten en fotones de rayos X", "B": "Quedan atrapados en trampas entre bandas", "C": "Se recombinan sin dejar imagen latente", "D": "Se pierden de inmediato en el aire"}, "answer": "B", "explanation": "El láser del lector les aporta energía para liberarlos."}, {"id": "ffe06-1-q17", "category": "Radiografía computarizada (CR)", "question": "¿Cómo se lee la imagen latente de una placa de CR?", "options": {"A": "Barriéndola con un láser en el lector", "B": "Revelándola con productos químicos", "C": "Calentándola en un horno", "D": "Exponiéndola de nuevo a rayos X"}, "answer": "A", "explanation": "La luz emitida se capta, amplifica y digitaliza."}, {"id": "ffe06-1-q18", "category": "Radiografía computarizada (CR)", "question": "¿Qué se hace con la lámina de CR tras la lectura?", "options": {"A": "Se desecha, porque no es reutilizable", "B": "Se revela de nuevo en la procesadora", "C": "Se expone a una luz intensa para borrarla", "D": "Se guarda como archivo de la imagen"}, "answer": "C", "explanation": "Así queda lista para una nueva exposición."}, {"id": "ffe06-1-q19", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "En los detectores de conversión directa, ¿qué material convierte los rayos X en carga eléctrica?", "options": {"A": "Fluorohaluro de bario", "B": "Selenio amorfo", "C": "Silicio amorfo con centelleador", "D": "Yoduro de cesio"}, "answer": "B", "explanation": "En los indirectos, un centelleador produce luz que un fotodiodo convierte en carga."}, {"id": "ffe06-1-q20", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué ventaja tienen los detectores de conversión directa sobre los indirectos?", "options": {"A": "Son más baratos y no necesitan ninguna electrónica de lectura", "B": "No sufren dispersión de la luz y ofrecen mejor resolución", "C": "Funcionan acoplados a una película radiográfica", "D": "No necesitan rayos X para formar la imagen"}, "answer": "B", "explanation": "La ausencia de divergencia luminosa mejora nitidez y relación señal/ruido."}, {"id": "ffe06-1-q21", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué significan las siglas CCD?", "options": {"A": "Control de calidad digital", "B": "Detector de conversión directa", "C": "Cámara de centelleo digital", "D": "Dispositivo acoplado de carga"}, "answer": "D", "explanation": "Se usan en cámaras de vídeo y fotografía digital."}, {"id": "ffe06-1-q22", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué elemento almacena temporalmente la carga eléctrica en un panel TFT durante la exposición?", "options": {"A": "La película de haluro de plata", "B": "El condensador de cada píxel", "C": "El fósforo de salida", "D": "La placa de fósforo fotoestimulable"}, "answer": "B", "explanation": "Después, la carga se amplifica y se digitaliza."}, {"id": "ffe06-1-q23", "category": "Factores que condicionan la calidad de la imagen", "question": "¿Qué expresión utiliza el libro para el factor de magnificación?", "options": {"A": "Fm = SID · SOD", "B": "Fm = OID · SID", "C": "Fm = SID − SOD", "D": "Fm = SOD / SID"}, "answer": "D", "explanation": "Según el libro, el tamaño real se obtiene multiplicando el tamaño en la imagen por este factor."}, {"id": "ffe06-1-q24", "category": "Factores que condicionan la calidad de la imagen", "question": "¿Qué medida reduce la magnificación de la imagen?", "options": {"A": "Acercar el objeto al receptor", "B": "Usar siempre el foco grueso", "C": "Alejar el objeto del receptor de imagen", "D": "Reducir la distancia foco-receptor"}, "answer": "A", "explanation": "También ayuda aumentar la SID."}, {"id": "ffe06-1-q25", "category": "Factores que condicionan la calidad de la imagen", "question": "¿Qué factores geométricos influyen en la calidad de la imagen?", "options": {"A": "kVp, mAs y filtración del haz", "B": "Magnificación, distorsión y desenfoque", "C": "Contraste, ruido y artefactos de equipo", "D": "Densidad, espesor y número atómico"}, "answer": "B", "explanation": "Los factores del paciente son Z, densidad, espesor y movimiento."}]}, {"id": "ffe06-2", "temaNum": 6, "temaLabel": "Cap. 6", "tema": "Procesado y tratamiento de la imagen en radiología convencional", "group": "Bloque 6.1 · Película, intensificador, imagen digital y calidad", "short": "Test 2", "title": "Cap. 6 · Procesado de la imagen radiológica · Test 2 de 8", "subtitle": "Fundamentos físicos y equipos (Síntesis) · Cap. 6: 8 tests de 25 preguntas · Imagen analógica y película radiográfica; Pantallas de refuerzo, chasis y luminiscencia; Intensificador de imagen y radioscopia; Identificación de la imagen e imagen digital; Radiografía computarizada (CR); Radiografía digital directa: CCD, paneles TFT y recuento de fotones; Factores que condicionan la calidad de la imagen · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos y equipos", "questions": [{"id": "ffe06-2-q01", "category": "Imagen analógica y película radiográfica", "question": "¿Qué espesor aproximado tiene la base de poliéster de la película radiográfica según el libro?", "options": {"A": "1,75 mm", "B": "17,5 mm", "C": "175 µm", "D": "1,75 µm"}, "answer": "C", "explanation": "Es una base muy delgada y flexible."}, {"id": "ffe06-2-q02", "category": "Imagen analógica y película radiográfica", "question": "¿Qué hace el revelador con los cristales de haluro de plata expuestos?", "options": {"A": "Los reduce a plata metálica", "B": "Los convierte en fósforo luminiscente", "C": "Los disuelve y elimina de la emulsión", "D": "Los protege de la luz del cuarto oscuro"}, "answer": "A", "explanation": "Amplifica la imagen latente."}, {"id": "ffe06-2-q03", "category": "Imagen analógica y película radiográfica", "question": "¿Para qué sirve el fijado de la película?", "options": {"A": "Para amplificar la imagen latente formada en la exposición", "B": "Para aumentar la sensibilidad de la emulsión", "C": "Para detener el revelado y eliminar el haluro no revelado", "D": "Para borrar la película y poder reutilizarla"}, "answer": "C", "explanation": "Tras el fijado, la imagen queda estable."}, {"id": "ffe06-2-q04", "category": "Pantallas de refuerzo, chasis y luminiscencia", "question": "¿Qué elementos activos se usan en las pantallas de refuerzo modernas según el libro?", "options": {"A": "Selenio amorfo depositado sobre silicio", "B": "Bromuro y yoduro de plata en suspensión", "C": "Plomo y aluminio en láminas finas", "D": "Tierras raras como el gadolinio y el terbio"}, "answer": "D", "explanation": "Absorben rayos X por efecto fotoeléctrico y emiten fluorescencia."}, {"id": "ffe06-2-q05", "category": "Pantallas de refuerzo, chasis y luminiscencia", "question": "¿Qué colores emiten las pantallas de refuerzo según el elemento activo?", "options": {"A": "Azul, verde o ultravioleta", "B": "Ningún color visible ni invisible", "C": "Rojo o infrarrojo, según el grosor", "D": "Blanco puro exclusivamente"}, "answer": "A", "explanation": "La película debe ser sensible a la luz que emite la pantalla."}, {"id": "ffe06-2-q06", "category": "Pantallas de refuerzo, chasis y luminiscencia", "question": "¿De qué material es el chasis que contiene la película y las pantallas?", "options": {"A": "Vidrio templado transparente", "B": "Plomo de 2 mm de espesor en todas las caras", "C": "Plástico rígido o fibra de carbono", "D": "Hierro galvanizado y pintado"}, "answer": "C", "explanation": "Algunos incorporan rejilla antidifusora."}, {"id": "ffe06-2-q07", "category": "Intensificador de imagen y radioscopia", "question": "¿En qué ámbito se utiliza sobre todo la fluoroscopia?", "options": {"A": "En quirófano y radiología intervencionista", "B": "En las radiografías de tórax de rutina", "C": "En la densitometría ósea", "D": "En la ecografía obstétrica"}, "answer": "A", "explanation": "Permite guiar procedimientos mínimamente invasivos."}, {"id": "ffe06-2-q08", "category": "Intensificador de imagen y radioscopia", "question": "¿Qué se hace con los electrones emitidos por el fotocátodo del intensificador?", "options": {"A": "Se dirigen de nuevo hacia el paciente para reforzar el haz", "B": "Se convierten directamente en rayos X", "C": "Se enfocan y aceleran hacia el fósforo de salida", "D": "Se absorben en la carcasa de plomo"}, "answer": "C", "explanation": "Una diferencia de potencial los acelera entre fotocátodo y ánodo."}, {"id": "ffe06-2-q09", "category": "Intensificador de imagen y radioscopia", "question": "¿Qué fenómeno emplean los fluoroscopios para formar la imagen?", "options": {"A": "La resonancia magnética", "B": "La termoluminiscencia", "C": "La luminiscencia", "D": "El efecto piezoeléctrico"}, "answer": "C", "explanation": "El fósforo de entrada convierte los rayos X en luz."}, {"id": "ffe06-2-q10", "category": "Intensificador de imagen y radioscopia", "question": "¿Qué equipos de quirófano incorporan intensificador de imagen?", "options": {"A": "Los ecógrafos portátiles", "B": "Los arcos en C", "C": "Los mamógrafos", "D": "Los densitómetros"}, "answer": "B", "explanation": "El intensificador se sitúa enfrente del tubo."}, {"id": "ffe06-2-q11", "category": "Identificación de la imagen e imagen digital", "question": "¿Cuántos niveles de gris puede representar un píxel de 8 bits?", "options": {"A": "4.096", "B": "16", "C": "8", "D": "256"}, "answer": "D", "explanation": "2⁸ = 256."}, {"id": "ffe06-2-q12", "category": "Identificación de la imagen e imagen digital", "question": "¿Qué indica la intensidad o profundidad de una imagen digital?", "options": {"A": "El número de filas y columnas de la matriz", "B": "El tamaño físico del detector en centímetros", "C": "La distancia foco-receptor utilizada", "D": "El número de valores que puede tomar cada píxel"}, "answer": "D", "explanation": "Depende del número de bits por píxel."}, {"id": "ffe06-2-q13", "category": "Identificación de la imagen e imagen digital", "question": "¿Por qué deben identificarse adecuadamente las imágenes?", "options": {"A": "Solo por motivos estéticos", "B": "Para mejorar el contraste", "C": "Por motivos legales y prácticos", "D": "Para reducir la dosis al paciente"}, "answer": "C", "explanation": "Los datos proceden del software de gestión del servicio."}, {"id": "ffe06-2-q14", "category": "Identificación de la imagen e imagen digital", "question": "¿Cómo deben entregarse las imágenes al paciente según el libro?", "options": {"A": "En sobre cerrado con aviso de información confidencial", "B": "En una carpeta abierta junto con el informe radiológico", "C": "Solo en formato impreso en papel", "D": "Por correo ordinario sin ningún sobre"}, "answer": "A", "explanation": "La información clínica es confidencial."}, {"id": "ffe06-2-q15", "category": "Radiografía computarizada (CR)", "question": "¿Qué papel tuvo la CR en la transición a la imagen digital?", "options": {"A": "Fue el paso intermedio entre película y digital directa", "B": "Sustituyó a la TC en todos los hospitales del país", "C": "Eliminó por completo la necesidad de rayos X", "D": "Fue posterior a los paneles planos de selenio"}, "answer": "A", "explanation": "Permitió adaptar equipos antiguos con costes moderados."}, {"id": "ffe06-2-q16", "category": "Radiografía computarizada (CR)", "question": "¿Qué tipo de interacción excita los electrones de la lámina de CR?", "options": {"A": "Fotodesintegración", "B": "Fotoeléctrica", "C": "Producción de pares", "D": "Dispersión coherente"}, "answer": "B", "explanation": "Los electrones saltan de la banda de valencia a la de conducción."}, {"id": "ffe06-2-q17", "category": "Radiografía computarizada (CR)", "question": "¿Qué fenómeno da nombre al proceso de lectura de la placa CR?", "options": {"A": "Fosforescencia fotoestimulada", "B": "Emisión termoiónica del filamento", "C": "Fluorescencia inmediata del fósforo", "D": "Termoluminiscencia del cristal"}, "answer": "A", "explanation": "El láser estimula la liberación de los electrones atrapados."}, {"id": "ffe06-2-q18", "category": "Radiografía computarizada (CR)", "question": "¿Qué recoge la luz emitida por la placa de CR durante la lectura?", "options": {"A": "Un exposímetro automático", "B": "Un fotodetector", "C": "Una cámara de ionización", "D": "Una película radiográfica"}, "answer": "B", "explanation": "La señal se amplifica y se envía al sistema informático."}, {"id": "ffe06-2-q19", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué detectores convierten primero los rayos X en luz y luego en carga eléctrica?", "options": {"A": "Los de conversión directa de selenio", "B": "Los de conversión indirecta", "C": "Las placas fotoestimulables de CR", "D": "Los detectores de recuento de fotones"}, "answer": "B", "explanation": "El centelleador produce luz proporcional a la energía incidente."}, {"id": "ffe06-2-q20", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Cómo considera el libro a los detectores basados en CCD?", "options": {"A": "La tecnología más moderna disponible", "B": "La única forma de obtener imagen digital", "C": "Un sistema que no necesita óptica", "D": "Una tecnología transitoria"}, "answer": "D", "explanation": "Se impone la calidad y el diseño compacto del panel plano."}, {"id": "ffe06-2-q21", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿En qué se basan los detectores de recuento de fotones?", "options": {"A": "En revelar químicamente una película", "B": "En contar cada fotón con silicio cristalino", "C": "En almacenar la imagen en un fósforo", "D": "En convertir los rayos X en luz visible con un centelleador"}, "answer": "B", "explanation": "Cada interacción se registra como un pulso eléctrico."}, {"id": "ffe06-2-q22", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué hacen los TFT tras la exposición?", "options": {"A": "Borran la imagen exponiéndola a una luz intensa", "B": "Dirigen la carga a amplificadores y convertidores A/D", "C": "Emiten luz hacia una cámara de vídeo acoplada", "D": "Revelan la imagen en un lector químico de placas"}, "answer": "B", "explanation": "Se obtiene una imagen digital sin tratar que luego se procesa."}, {"id": "ffe06-2-q23", "category": "Factores que condicionan la calidad de la imagen", "question": "¿Qué describe la resolución espacial de un sistema de imagen?", "options": {"A": "Capacidad de distinguir tejidos con densidades parecidas", "B": "Granulado fino inherente al sistema de imagen", "C": "Elementos de la imagen sin correlato anatómico", "D": "Capacidad de distinguir dos objetos pequeños muy próximos"}, "answer": "D", "explanation": "Se relaciona con la nitidez o borrosidad."}, {"id": "ffe06-2-q24", "category": "Factores que condicionan la calidad de la imagen", "question": "¿Qué técnica de imagen tiene la mayor resolución de contraste según el libro?", "options": {"A": "La radioscopia", "B": "La resonancia magnética", "C": "La radiografía convencional", "D": "La ecografía"}, "answer": "B", "explanation": "Distingue muy bien tejidos blandos."}, {"id": "ffe06-2-q25", "category": "Factores que condicionan la calidad de la imagen", "question": "¿En qué lado del haz es mayor el desenfoque geométrico?", "options": {"A": "En el del ánodo", "B": "En el centro", "C": "Es igual en todo el campo", "D": "En el del cátodo"}, "answer": "D", "explanation": "El foco efectivo es mayor en el lado del cátodo."}]}, {"id": "ffe06-3", "temaNum": 6, "temaLabel": "Cap. 6", "tema": "Procesado y tratamiento de la imagen en radiología convencional", "group": "Bloque 6.1 · Película, intensificador, imagen digital y calidad", "short": "Test 3", "title": "Cap. 6 · Procesado de la imagen radiológica · Test 3 de 8", "subtitle": "Fundamentos físicos y equipos (Síntesis) · Cap. 6: 8 tests de 25 preguntas · Imagen analógica y película radiográfica; Pantallas de refuerzo, chasis y luminiscencia; Intensificador de imagen y radioscopia; Identificación de la imagen e imagen digital; Radiografía computarizada (CR); Radiografía digital directa: CCD, paneles TFT y recuento de fotones; Factores que condicionan la calidad de la imagen · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos y equipos", "questions": [{"id": "ffe06-3-q01", "category": "Imagen analógica y película radiográfica", "question": "¿Qué tipo de imagen proporciona la película radiográfica?", "options": {"A": "Digital", "B": "Vectorial", "C": "Analógica", "D": "Binaria"}, "answer": "C", "explanation": "Sus densidades varían en un intervalo continuo de valores."}, {"id": "ffe06-3-q02", "category": "Imagen analógica y película radiográfica", "question": "¿Qué propiedad de la película define el rango de tonos entre el blanco y el negro?", "options": {"A": "La sensibilidad", "B": "La resolución", "C": "El contraste", "D": "La latitud"}, "answer": "C", "explanation": "Mejora con cristales de tamaño y distribución homogéneos."}, {"id": "ffe06-3-q03", "category": "Imagen analógica y película radiográfica", "question": "¿Qué propiedad de la película se refiere al rango de exposiciones ante el que reacciona?", "options": {"A": "El contraste", "B": "La latitud", "C": "El velo", "D": "La resolución"}, "answer": "B", "explanation": "Ante exposiciones bajas responden sobre todo los cristales grandes."}, {"id": "ffe06-3-q04", "category": "Pantallas de refuerzo, chasis y luminiscencia", "question": "¿Qué diferencia a los materiales fosforescentes de los fluorescentes?", "options": {"A": "Emiten exclusivamente rayos X", "B": "No emiten luz al recibir radiación", "C": "Siguen emitiendo luz al cesar el estímulo", "D": "Solo emiten luz mientras dura el estímulo"}, "answer": "C", "explanation": "Las placas de CR funcionan por fosforescencia."}, {"id": "ffe06-3-q05", "category": "Pantallas de refuerzo, chasis y luminiscencia", "question": "¿Por qué las pantallas de refuerzo están en desuso?", "options": {"A": "Porque no emitían luz al recibir los rayos X", "B": "Porque los fósforos que contenían eran radiactivos", "C": "Porque aumentaban de forma notable la dosis al paciente", "D": "Porque la película ha sido sustituida por receptores digitales"}, "answer": "D", "explanation": "Sigue usándose la luminiscencia en intensificadores de imagen."}, {"id": "ffe06-3-q06", "category": "Pantallas de refuerzo, chasis y luminiscencia", "question": "¿Por qué efecto absorben los rayos X los elementos activos de la pantalla de refuerzo?", "options": {"A": "Efecto fotoeléctrico", "B": "Producción de pares", "C": "Efecto Doppler", "D": "Efecto Compton"}, "answer": "A", "explanation": "Después emiten fotones de fluorescencia."}, {"id": "ffe06-3-q07", "category": "Intensificador de imagen y radioscopia", "question": "¿Qué función tienen las lentes del intensificador de imagen?", "options": {"A": "Enfocar los electrones hacia el fósforo de salida", "B": "Enfocar los rayos X que salen del tubo hacia el paciente", "C": "Convertir la luz del fósforo en rayos X", "D": "Filtrar la radiación dispersa del paciente"}, "answer": "A", "explanation": "Son lentes electrostáticas."}, {"id": "ffe06-3-q08", "category": "Intensificador de imagen y radioscopia", "question": "¿Qué elemento del intensificador recibe primero los rayos X procedentes del paciente?", "options": {"A": "El fósforo de entrada", "B": "El fotocátodo", "C": "El ánodo", "D": "El fósforo de salida"}, "answer": "A", "explanation": "Convierte los rayos X en luz visible."}, {"id": "ffe06-3-q09", "category": "Intensificador de imagen y radioscopia", "question": "¿Qué ventaja aportan los intensificadores actuales según el libro?", "options": {"A": "Permiten trabajar sin ninguna protección radiológica", "B": "Eliminan por completo la necesidad de usar rayos X", "C": "Reducen mucho la dosis del personal y de la piel del paciente", "D": "Aumentan la dosis, pero mejoran mucho la imagen obtenida"}, "answer": "C", "explanation": "Su diseño optimiza la exposición en intervencionismo."}, {"id": "ffe06-3-q10", "category": "Intensificador de imagen y radioscopia", "question": "¿Qué puede sustituir hoy al intensificador de imagen en radioscopia digital?", "options": {"A": "La película radiográfica", "B": "El detector de panel plano", "C": "La placa de CR", "D": "El negatoscopio"}, "answer": "B", "explanation": "Proporciona imágenes estáticas y dinámicas de alto contraste."}, {"id": "ffe06-3-q11", "category": "Identificación de la imagen e imagen digital", "question": "¿Qué representa cada píxel de una imagen digital?", "options": {"A": "Cada celda de la matriz de la imagen digital", "B": "Cada fotón de rayos X que llega al detector", "C": "Cada línea de plomo de la rejilla antidifusora", "D": "Cada electrón que emite el filamento"}, "answer": "A", "explanation": "Su valor se traduce en un nivel de gris."}, {"id": "ffe06-3-q12", "category": "Identificación de la imagen e imagen digital", "question": "¿Qué tamaños de matriz usan los equipos actuales según el libro?", "options": {"A": "8 × 8 o 16 × 16 píxeles", "B": "1.024 × 1.024 o 2.048 × 2.048", "C": "32 × 32 o 64 × 64 píxeles", "D": "100 × 100 píxeles exactos"}, "answer": "B", "explanation": "Matrices pequeñas dan imágenes con poca resolución espacial."}, {"id": "ffe06-3-q13", "category": "Identificación de la imagen e imagen digital", "question": "¿Qué ocurre con el rango de grises al aumentar los bits por píxel?", "options": {"A": "Disminuye", "B": "No cambia", "C": "Aumenta exponencialmente", "D": "Aumenta de forma lineal"}, "answer": "C", "explanation": "Cada bit duplica los valores posibles."}, {"id": "ffe06-3-q14", "category": "Identificación de la imagen e imagen digital", "question": "¿Qué dato específico debe constar en la imagen si se utiliza un medio de contraste?", "options": {"A": "El lote del chasis", "B": "La hora de administración", "C": "El nombre del fabricante", "D": "El color del contraste"}, "answer": "B", "explanation": "Permite conocer el tiempo de difusión y eliminación."}, {"id": "ffe06-3-q15", "category": "Radiografía computarizada (CR)", "question": "¿Qué ventaja económica destaca el libro de la CR?", "options": {"A": "Es más barata que cualquier otra técnica radiológica", "B": "Eliminó la necesidad de utilizar chasis en las salas", "C": "No requiere ningún equipo lector para obtener la imagen", "D": "Permitió adaptar equipos antiguos a la imagen digital"}, "answer": "D", "explanation": "La forma del chasis CR es similar a la del convencional."}, {"id": "ffe06-3-q16", "category": "Radiografía computarizada (CR)", "question": "¿Qué sucede cuando el láser estimula los electrones atrapados de la placa CR?", "options": {"A": "Emiten rayos X característicos de la capa K del bario", "B": "Vuelven a la banda de valencia emitiendo luz", "C": "Se convierten en positrones que salen de la placa", "D": "Quedan atrapados definitivamente en la placa"}, "answer": "B", "explanation": "La luz emitida es proporcional a la exposición recibida."}, {"id": "ffe06-3-q17", "category": "Radiografía computarizada (CR)", "question": "¿Dónde quedan atrapados los electrones excitados en la lámina de CR?", "options": {"A": "En el chasis de fibra de carbono que rodea la placa", "B": "En la capa K de los átomos de europio", "C": "En trampas entre las bandas de valencia y conducción", "D": "En el núcleo de los átomos de bario"}, "answer": "C", "explanation": "Forman la imagen latente."}, {"id": "ffe06-3-q18", "category": "Radiografía computarizada (CR)", "question": "¿Qué ocurre si una placa de CR se lee muchas horas después de la exposición?", "options": {"A": "Gana contraste con el tiempo", "B": "Se vela por completo al instante", "C": "Mejora la calidad de la imagen", "D": "Pierde parte de la imagen latente"}, "answer": "D", "explanation": "Las trampas se vacían progresivamente."}, {"id": "ffe06-3-q19", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué material forma la capa sensible de los detectores directos de panel plano?", "options": {"A": "Oxisulfuro de gadolinio", "B": "Selenio amorfo", "C": "Yoduro de cesio", "D": "Fluorohaluro de bario"}, "answer": "B", "explanation": "Convierte los rayos X directamente en carga."}, {"id": "ffe06-3-q20", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué inconveniente tienen los detectores indirectos frente a los directos?", "options": {"A": "La divergencia de la luz reduce la nitidez", "B": "Necesitan película para funcionar", "C": "No funcionan con rayos X de diagnóstico", "D": "No pueden digitalizar la señal"}, "answer": "A", "explanation": "La luz se dispersa en el centelleador antes de llegar al fotodiodo."}, {"id": "ffe06-3-q21", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué características tiene la respuesta de los CCD a la luz según el libro?", "options": {"A": "Muy lineal y estable, sin retraso de imagen", "B": "Solo responde a la luz ultravioleta de alta energía", "C": "Muy variable y con un gran retraso de imagen", "D": "Nula por debajo de 100 kVp de tensión"}, "answer": "A", "explanation": "Ofrecen buena resolución de contraste."}, {"id": "ffe06-3-q22", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué receptores utilizan actualmente la mayoría de los equipos de radiología digital?", "options": {"A": "Película con pantalla", "B": "Tubos de imagen vidicón", "C": "Placas de vidrio", "D": "Detectores planos"}, "answer": "D", "explanation": "Pueden ser de conversión directa o indirecta."}, {"id": "ffe06-3-q23", "category": "Factores que condicionan la calidad de la imagen", "question": "¿Qué es el ruido en la imagen radiográfica?", "options": {"A": "La superposición de estructuras", "B": "La borrosidad de los bordes por movimiento", "C": "El aumento de tamaño de la imagen", "D": "Un fino granulado inherente al sistema"}, "answer": "D", "explanation": "Depende de la homogeneidad de la imagen."}, {"id": "ffe06-3-q24", "category": "Factores que condicionan la calidad de la imagen", "question": "¿Qué son los artefactos?", "options": {"A": "Granulado fino propio del detector utilizado", "B": "Variaciones de densidad entre tejidos de distinto número atómico", "C": "Elementos de la imagen que no corresponden a estructuras anatómicas", "D": "Diferencias de magnificación entre estructuras"}, "answer": "C", "explanation": "Derivan de factores físicos, técnicos o de la exploración."}, {"id": "ffe06-3-q25", "category": "Factores que condicionan la calidad de la imagen", "question": "Un cálculo mide 1,2 cm en la imagen con SID de 100 cm y SOD de 90 cm. ¿Cuál es su tamaño real?", "options": {"A": "0,9 cm", "B": "1,33 cm", "C": "1,2 cm", "D": "1,08 cm"}, "answer": "D", "explanation": "Tamaño real = 1,2 · 90/100 = 1,08 cm."}]}, {"id": "ffe06-4", "temaNum": 6, "temaLabel": "Cap. 6", "tema": "Procesado y tratamiento de la imagen en radiología convencional", "group": "Bloque 6.1 · Película, intensificador, imagen digital y calidad", "short": "Test 4", "title": "Cap. 6 · Procesado de la imagen radiológica · Test 4 de 8", "subtitle": "Fundamentos físicos y equipos (Síntesis) · Cap. 6: 8 tests de 25 preguntas · Imagen analógica y película radiográfica; Pantallas de refuerzo, chasis y luminiscencia; Intensificador de imagen y radioscopia; Identificación de la imagen e imagen digital; Radiografía computarizada (CR); Radiografía digital directa: CCD, paneles TFT y recuento de fotones; Factores que condicionan la calidad de la imagen · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos y equipos", "questions": [{"id": "ffe06-4-q01", "category": "Imagen analógica y película radiográfica", "question": "¿Qué porcentaje de bromuro de plata contiene la emulsión según el libro?", "options": {"A": "75 %", "B": "2 %", "C": "50 %", "D": "98 %"}, "answer": "D", "explanation": "El 2 % restante es yoduro de plata."}, {"id": "ffe06-4-q02", "category": "Imagen analógica y película radiográfica", "question": "¿Cómo afecta el tamaño de los cristales de haluro a la sensibilidad de la película?", "options": {"A": "Los cristales pequeños son más sensibles", "B": "Solo influye la forma de los cristales", "C": "El tamaño no influye en la sensibilidad", "D": "Los cristales grandes son más sensibles"}, "answer": "D", "explanation": "A cambio, los pequeños mejoran la resolución."}, {"id": "ffe06-4-q03", "category": "Imagen analógica y película radiográfica", "question": "¿Dónde se revelaban manualmente las películas para evitar su velado?", "options": {"A": "En el cuarto oscuro", "B": "En el lector de CR", "C": "En el negatoscopio", "D": "En la sala de rayos"}, "answer": "A", "explanation": "El revelado también podía hacerse en máquina reveladora."}, {"id": "ffe06-4-q04", "category": "Pantallas de refuerzo, chasis y luminiscencia", "question": "¿Qué luminiscencia aprovechan las placas de la radiografía computarizada?", "options": {"A": "La fosforescencia", "B": "La bioluminiscencia", "C": "La fluorescencia inmediata", "D": "La quimioluminiscencia"}, "answer": "A", "explanation": "Almacenan energía y la liberan más tarde al estimularlas."}, {"id": "ffe06-4-q05", "category": "Pantallas de refuerzo, chasis y luminiscencia", "question": "¿Qué determina la sensibilidad y la resolución de una pantalla de refuerzo?", "options": {"A": "La marca comercial de la película empleada", "B": "El color de su soporte de cartulina", "C": "El tamaño y la disposición de sus cristales", "D": "El grosor del chasis que la contiene"}, "answer": "C", "explanation": "Igual que ocurre con los cristales de la película."}, {"id": "ffe06-4-q06", "category": "Pantallas de refuerzo, chasis y luminiscencia", "question": "¿Qué contienen los chasis de CR en lugar de película?", "options": {"A": "Un intensificador de imagen", "B": "Una lámina de memoria fotoestimulable", "C": "Una pantalla de refuerzo y película", "D": "Un panel de selenio amorfo"}, "answer": "B", "explanation": "Funciona por fosforescencia."}, {"id": "ffe06-4-q07", "category": "Intensificador de imagen y radioscopia", "question": "¿Qué ocurre con la luz producida por el fósforo de entrada del intensificador?", "options": {"A": "Se convierte otra vez en rayos X dentro del tubo", "B": "Se dirige de nuevo hacia el paciente", "C": "Se pierde en la carcasa metálica del intensificador", "D": "Estimula el fotocátodo, que emite electrones"}, "answer": "D", "explanation": "Es la fotoemisión."}, {"id": "ffe06-4-q08", "category": "Intensificador de imagen y radioscopia", "question": "¿Qué causa el gran aumento de brillo del intensificador?", "options": {"A": "El enfriamiento del ánodo durante la exposición prolongada", "B": "La aceleración de los electrones y la diferencia de tamaño de los fósforos", "C": "El uso de una película de alta sensibilidad", "D": "La mayor dosis de rayos X que recibe el paciente"}, "answer": "B", "explanation": "El fósforo de salida es mucho más pequeño que el de entrada."}, {"id": "ffe06-4-q09", "category": "Intensificador de imagen y radioscopia", "question": "¿Qué dispositivo se incorporaba en el fósforo de salida para obtener radioscopia digital?", "options": {"A": "Una placa de CR", "B": "Un CCD", "C": "Una película de alta velocidad", "D": "Un exposímetro"}, "answer": "B", "explanation": "Actualmente se tiende a usar paneles planos."}, {"id": "ffe06-4-q10", "category": "Intensificador de imagen y radioscopia", "question": "¿Con qué se registra la luz del fósforo de salida?", "options": {"A": "Con un activímetro de pozo", "B": "Con una cámara de televisión o un monitor de vídeo", "C": "Con una película de doble emulsión", "D": "Con un dosímetro personal de solapa"}, "answer": "B", "explanation": "Permite visualizar la imagen en tiempo real."}, {"id": "ffe06-4-q11", "category": "Identificación de la imagen e imagen digital", "question": "¿Qué valores puede tomar un bit?", "options": {"A": "0 o 1", "B": "De 0 a 4.095", "C": "Solo valores negativos", "D": "De 0 a 255"}, "answer": "A", "explanation": "Las señales digitales usan códigos binarios."}, {"id": "ffe06-4-q12", "category": "Identificación de la imagen e imagen digital", "question": "¿Qué se representa en la curva característica de un receptor?", "options": {"A": "La relación entre el número de píxeles y de bits", "B": "La relación entre la distancia y la dosis recibida", "C": "La relación entre exposición y señal (ennegrecimiento)", "D": "La relación entre el kVp y los mAs seleccionados"}, "answer": "C", "explanation": "En digital es lineal; en película, sigmoide."}, {"id": "ffe06-4-q13", "category": "Identificación de la imagen e imagen digital", "question": "¿Qué dato técnico debe constar si se realiza tomosíntesis?", "options": {"A": "El peso aproximado del paciente", "B": "El número de serie del tubo de rayos X", "C": "La profundidad o nivel de corte", "D": "La temperatura de la sala de exploración"}, "answer": "C", "explanation": "Forma parte de los identificadores específicos."}, {"id": "ffe06-4-q14", "category": "Identificación de la imagen e imagen digital", "question": "¿Qué ventaja tiene el rango dinámico amplio de los detectores digitales?", "options": {"A": "Un menor número de píxeles en la matriz", "B": "Una mayor magnificación de las estructuras", "C": "Menos bits por píxel para almacenar la imagen", "D": "Mayor resolución de contraste entre intensidades"}, "answer": "D", "explanation": "Desde exposiciones muy bajas hay señal detectable."}, {"id": "ffe06-4-q15", "category": "Radiografía computarizada (CR)", "question": "¿Qué hace el lector con la señal electrónica obtenida del amplificador?", "options": {"A": "La imprime directamente en película radiográfica", "B": "La envía al tubo de rayos X para el siguiente disparo", "C": "La usa el software para construir la imagen digital", "D": "La almacena de nuevo en la placa para leerla después"}, "answer": "C", "explanation": "Es el último paso del procesado CR."}, {"id": "ffe06-4-q16", "category": "Radiografía computarizada (CR)", "question": "¿Qué aporta el láser a los electrones atrapados en las trampas?", "options": {"A": "Un campo magnético que los alinea", "B": "Masa adicional en el núcleo del bario", "C": "Más carga negativa en la banda de valencia", "D": "Energía para que vuelvan a su estado estable"}, "answer": "D", "explanation": "Al volver, liberan un fotón de luz."}, {"id": "ffe06-4-q17", "category": "Radiografía computarizada (CR)", "question": "¿Qué nombre recibe la fórmula del elemento activo de la placa CR que aparece en el libro?", "options": {"A": "CsI:Tl (yoduro de cesio con talio)", "B": "BaF(BrI):Eu²⁺", "C": "AgBr/AgI (bromuro y yoduro de plata)", "D": "a-Se/TFT (selenio amorfo)"}, "answer": "B", "explanation": "Fluorohaluro de bario dopado con europio."}, {"id": "ffe06-4-q18", "category": "Radiografía computarizada (CR)", "question": "¿Qué componente de la imagen digital procede de la cantidad de luz emitida por cada punto de la placa CR?", "options": {"A": "El número de bits", "B": "El tamaño de la matriz", "C": "El tamaño del chasis", "D": "El valor del píxel"}, "answer": "D", "explanation": "A más exposición, más luz y mayor señal."}, {"id": "ffe06-4-q19", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué detector digital de panel plano usa un material intensificador para convertir los rayos X en luz?", "options": {"A": "El de conversión indirecta", "B": "El de conversión directa", "C": "El de recuento de fotones", "D": "La placa de CR"}, "answer": "A", "explanation": "La luz llega a una matriz de fotodiodos."}, {"id": "ffe06-4-q20", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué hace el electrodo de aluminio en los detectores de recuento de fotones?", "options": {"A": "Convierte la luz visible en rayos X", "B": "Refrigera el detector durante la exposición", "C": "Filtra la radiación dispersa que llega al silicio", "D": "Aplica una diferencia de potencial al silicio"}, "answer": "D", "explanation": "Cada interacción genera un pulso eléctrico."}, {"id": "ffe06-4-q21", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué tecnología transfiere la luz emitida a través de dispositivos ópticos, como un intensificador?", "options": {"A": "Las películas de doble emulsión", "B": "Los paneles de selenio directo", "C": "Los sistemas CCD", "D": "Los detectores de recuento de fotones"}, "answer": "C", "explanation": "Fueron muy usados en radioscopia digital."}, {"id": "ffe06-4-q22", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué produce la cuantificación de la carga de cada píxel en un panel TFT?", "options": {"A": "Una imagen en película radiográfica", "B": "Una señal de ultrasonidos de alta frecuencia", "C": "Un valor de código digital para cada píxel", "D": "Un aumento de la dosis que recibe el paciente"}, "answer": "C", "explanation": "La imagen digital en bruto se procesa después."}, {"id": "ffe06-4-q23", "category": "Factores que condicionan la calidad de la imagen", "question": "¿Qué factor de calidad depende del paciente y no es inherente a él?", "options": {"A": "La energía de los fotones, que ajusta el técnico", "B": "El espesor corporal de la región explorada", "C": "La densidad de los tejidos del paciente", "D": "El número atómico de los tejidos atravesados"}, "answer": "A", "explanation": "Z, densidad y espesor son propios del paciente."}, {"id": "ffe06-4-q24", "category": "Factores que condicionan la calidad de la imagen", "question": "¿Cómo se controlan los movimientos fisiológicos como la respiración o el latido?", "options": {"A": "Aumentando la distancia foco-receptor", "B": "Con tiempos de exposición cortos", "C": "Usando siempre el foco grueso del tubo", "D": "Retirando la rejilla antidifusora"}, "answer": "B", "explanation": "Algunos pacientes requieren inmovilización o anestesia."}, {"id": "ffe06-4-q25", "category": "Factores que condicionan la calidad de la imagen", "question": "¿En qué consiste la distorsión de la imagen radiográfica?", "options": {"A": "Distintos grados de magnificación en un mismo objeto", "B": "La borrosidad de los bordes debida al tamaño del foco", "C": "La pérdida de contraste por la radiación dispersa", "D": "Un fino granulado inherente al sistema de imagen"}, "answer": "A", "explanation": "Depende del grosor, la posición y la orientación."}]}, {"id": "ffe06-5", "temaNum": 6, "temaLabel": "Cap. 6", "tema": "Procesado y tratamiento de la imagen en radiología convencional", "group": "Bloque 6.1 · Película, intensificador, imagen digital y calidad", "short": "Test 5", "title": "Cap. 6 · Procesado de la imagen radiológica · Test 5 de 8", "subtitle": "Fundamentos físicos y equipos (Síntesis) · Cap. 6: 8 tests de 25 preguntas · Imagen analógica y película radiográfica; Pantallas de refuerzo, chasis y luminiscencia; Intensificador de imagen y radioscopia; Identificación de la imagen e imagen digital; Radiografía computarizada (CR); Radiografía digital directa: CCD, paneles TFT y recuento de fotones; Factores que condicionan la calidad de la imagen · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos y equipos", "questions": [{"id": "ffe06-5-q01", "category": "Imagen analógica y película radiográfica", "question": "¿Qué propiedad de la película permite identificar estructuras próximas como independientes?", "options": {"A": "La latitud", "B": "La sensibilidad", "C": "La resolución", "D": "La densidad de base"}, "answer": "C", "explanation": "Mejora con cristales pequeños y homogéneos."}, {"id": "ffe06-5-q02", "category": "Imagen analógica y película radiográfica", "question": "¿Por qué la película radiográfica se considera del pasado de la radiología?", "options": {"A": "Porque no necesitaba ningún tipo de revelado", "B": "Por la generalización de los medios digitales", "C": "Porque daba demasiada resolución espacial", "D": "Porque era reutilizable y eso abarataba costes"}, "answer": "B", "explanation": "Aún se usa en algunos ámbitos como odontología o veterinaria."}, {"id": "ffe06-5-q03", "category": "Imagen analógica y película radiográfica", "question": "¿Qué ventajas destaca el libro de los procedimientos digitales frente a la película?", "options": {"A": "Más rapidez, menos coste y proceso más simple", "B": "La imposibilidad de enviar imágenes a otro centro", "C": "La necesidad de disponer de un cuarto oscuro", "D": "Más dosis y más tiempo de procesado de la imagen"}, "answer": "A", "explanation": "Además, las imágenes pueden editarse y enviarse al instante."}, {"id": "ffe06-5-q04", "category": "Pantallas de refuerzo, chasis y luminiscencia", "question": "¿Dónde se colocan las pantallas de refuerzo respecto a la película?", "options": {"A": "En una o ambas caras, en contacto con ella", "B": "Detrás del chasis, separadas de la película", "C": "Dentro del intensificador", "D": "Entre el tubo y el paciente"}, "answer": "A", "explanation": "Su luz debe impresionar la película."}, {"id": "ffe06-5-q05", "category": "Pantallas de refuerzo, chasis y luminiscencia", "question": "¿Qué propiedad tienen los materiales luminiscentes?", "options": {"A": "Emiten luz al recibir radiación", "B": "Generan electricidad por presión", "C": "Emiten rayos X al calentarse", "D": "Absorben luz sin emitir nada"}, "answer": "A", "explanation": "Se dividen en fluorescentes y fosforescentes."}, {"id": "ffe06-5-q06", "category": "Pantallas de refuerzo, chasis y luminiscencia", "question": "¿Qué permiten algunos chasis convencionales además de alojar película y pantallas?", "options": {"A": "Revelar la película en su interior sin cuarto oscuro", "B": "Medir la dosis que recibe el paciente", "C": "Emitir rayos X de forma independiente", "D": "Llevar rejilla antidifusora incorporada"}, "answer": "D", "explanation": "Se usan cuando la exploración no se hace en el bucky."}, {"id": "ffe06-5-q07", "category": "Intensificador de imagen y radioscopia", "question": "¿Cómo se denomina la emisión de electrones por el fotocátodo al absorber luz?", "options": {"A": "Efecto Compton", "B": "Fosforescencia", "C": "Emisión termoiónica", "D": "Fotoemisión"}, "answer": "D", "explanation": "Los electrones se aceleran hacia el ánodo."}, {"id": "ffe06-5-q08", "category": "Intensificador de imagen y radioscopia", "question": "¿Qué disciplina permite al radiólogo guiar procedimientos mínimamente invasivos con fluoroscopia?", "options": {"A": "La radiología intervencionista", "B": "La ecografía Doppler color", "C": "La densitometría ósea de doble energía", "D": "La medicina nuclear convencional"}, "answer": "A", "explanation": "Requiere equipos con características tecnológicas específicas."}, {"id": "ffe06-5-q09", "category": "Intensificador de imagen y radioscopia", "question": "¿Qué fósforo del intensificador es de mayor tamaño?", "options": {"A": "El de salida", "B": "Ninguno", "C": "Ambos son iguales", "D": "El de entrada"}, "answer": "D", "explanation": "La reducción de tamaño concentra el brillo."}, {"id": "ffe06-5-q10", "category": "Intensificador de imagen y radioscopia", "question": "¿Qué sucede en el fósforo de salida cuando recibe los electrones?", "options": {"A": "Emite rayos X", "B": "Emite luz", "C": "Absorbe la luz", "D": "Se carga negativamente"}, "answer": "B", "explanation": "Esa luz se registra en una cámara o monitor."}, {"id": "ffe06-5-q11", "category": "Identificación de la imagen e imagen digital", "question": "¿Qué ocurre con la resolución espacial si se usa una matriz de 12 × 12 frente a una de 1.024 × 1.024?", "options": {"A": "Depende solo de los bits", "B": "Es igual", "C": "Es mucho mejor", "D": "Es mucho peor"}, "answer": "D", "explanation": "Hay muchos menos píxeles para representar la imagen."}, {"id": "ffe06-5-q12", "category": "Identificación de la imagen e imagen digital", "question": "¿Cuál es la principal diferencia entre la imagen analógica y la digital?", "options": {"A": "La digital asigna valores discretos a cada píxel", "B": "La analógica se ve solo en monitor", "C": "La digital no necesita rayos X", "D": "La analógica tiene mayor rango dinámico siempre"}, "answer": "A", "explanation": "La analógica varía de forma continua."}, {"id": "ffe06-5-q13", "category": "Identificación de la imagen e imagen digital", "question": "¿Qué parte de la curva sigmoide de la película es útil para el diagnóstico?", "options": {"A": "La parte alta", "B": "La parte baja", "C": "La parte central", "D": "Toda la curva por igual"}, "answer": "C", "explanation": "En los extremos el ennegrecimiento no es lineal."}, {"id": "ffe06-5-q14", "category": "Identificación de la imagen e imagen digital", "question": "¿Qué dato identificativo general debe constar en la imagen?", "options": {"A": "La temperatura del ánodo en el momento del disparo", "B": "Marcador de la orientación del paciente (D, I)", "C": "El nombre del fabricante del tubo de rayos X", "D": "El número de serie del chasis empleado"}, "answer": "B", "explanation": "También nombre, número de historia y fecha."}, {"id": "ffe06-5-q15", "category": "Radiografía computarizada (CR)", "question": "¿Cuándo queda disponible la lámina de memoria para una nueva exposición?", "options": {"A": "Inmediatamente después de la exposición, sin ningún paso intermedio", "B": "Tras 24 horas de reposo a temperatura ambiente", "C": "Tras exponerla a una luz intensa que libera los electrones restantes", "D": "Nunca, porque es de un solo uso"}, "answer": "C", "explanation": "El borrado elimina la imagen residual."}, {"id": "ffe06-5-q16", "category": "Radiografía computarizada (CR)", "question": "¿Qué banda de energía ocupan los electrones del elemento activo antes de la exposición?", "options": {"A": "El núcleo del átomo", "B": "Las trampas de electrones", "C": "La banda de conducción", "D": "La banda de valencia"}, "answer": "D", "explanation": "La radiación los hace saltar a la banda de conducción."}, {"id": "ffe06-5-q17", "category": "Radiografía computarizada (CR)", "question": "¿Qué dispositivo de la CR sustituye a la máquina reveladora?", "options": {"A": "El colimador", "B": "El exposímetro", "C": "El lector de placas", "D": "La consola del tubo"}, "answer": "C", "explanation": "Procesa electrónicamente la imagen latente."}, {"id": "ffe06-5-q18", "category": "Radiografía computarizada (CR)", "question": "¿Qué tienen en común el chasis de CR y el chasis de película?", "options": {"A": "Su forma física", "B": "Su capacidad de revelado", "C": "Su contenido", "D": "Su mecanismo de lectura"}, "answer": "A", "explanation": "Por eso los equipos antiguos se adaptaron con costes moderados."}, {"id": "ffe06-5-q19", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué indica el término DDR?", "options": {"A": "Densitometría digital radiológica", "B": "Radiografía digital directa", "C": "Detector de dosis reducida", "D": "Digitalización de radiografías"}, "answer": "B", "explanation": "Engloba varias tecnologías de detección."}, {"id": "ffe06-5-q20", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué detectores ofrecen mejor resolución espacial y relación señal/ruido?", "options": {"A": "Las placas fotoestimulables", "B": "Los de conversión directa", "C": "Los CCD con intensificador", "D": "Los de conversión indirecta"}, "answer": "B", "explanation": "No hay divergencia luminosa."}, {"id": "ffe06-5-q21", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué componente de los detectores indirectos convierte la luz en carga eléctrica?", "options": {"A": "El fotodiodo", "B": "El fósforo fotoestimulable", "C": "El condensador cerámico", "D": "La película"}, "answer": "A", "explanation": "La carga se almacena en el TFT."}, {"id": "ffe06-5-q22", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué sustancias pueden usarse como elemento sensible en los CCD de radioscopia según el libro?", "options": {"A": "Aluminio o cobre", "B": "Bromuro de plata o yoduro de plata", "C": "Oxisulfuro de gadolinio o silicio", "D": "Plomo o wolframio"}, "answer": "C", "explanation": "Reciben la luz del fósforo de salida."}, {"id": "ffe06-5-q23", "category": "Factores que condicionan la calidad de la imagen", "question": "¿Qué factor geométrico se debe a que el foco efectivo no es un punto?", "options": {"A": "La magnificación", "B": "El desenfoque", "C": "El ruido", "D": "La distorsión"}, "answer": "B", "explanation": "Es mayor en el lado del cátodo."}, {"id": "ffe06-5-q24", "category": "Factores que condicionan la calidad de la imagen", "question": "¿Qué factor de calidad depende de la homogeneidad de la imagen?", "options": {"A": "La magnificación", "B": "La distorsión", "C": "El ruido", "D": "La latitud"}, "answer": "C", "explanation": "Se manifiesta como un fino granulado."}, {"id": "ffe06-5-q25", "category": "Factores que condicionan la calidad de la imagen", "question": "¿Qué pacientes pueden necesitar inmovilización o anestesia para evitar desenfoque por movimiento?", "options": {"A": "Todos los adultos sin excepción", "B": "Ningún paciente, porque el CAE lo corrige", "C": "Solo los pacientes con obesidad mórbida", "D": "Bebés y pacientes con escasa colaboración"}, "answer": "D", "explanation": "Algunos movimientos se deben a limitaciones en la colaboración."}]}, {"id": "ffe06-6", "temaNum": 6, "temaLabel": "Cap. 6", "tema": "Procesado y tratamiento de la imagen en radiología convencional", "group": "Bloque 6.1 · Película, intensificador, imagen digital y calidad", "short": "Test 6", "title": "Cap. 6 · Procesado de la imagen radiológica · Test 6 de 8", "subtitle": "Fundamentos físicos y equipos (Síntesis) · Cap. 6: 8 tests de 25 preguntas · Imagen analógica y película radiográfica; Pantallas de refuerzo, chasis y luminiscencia; Intensificador de imagen y radioscopia; Identificación de la imagen e imagen digital; Radiografía computarizada (CR); Radiografía digital directa: CCD, paneles TFT y recuento de fotones; Factores que condicionan la calidad de la imagen · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos y equipos", "questions": [{"id": "ffe06-6-q01", "category": "Imagen analógica y película radiográfica", "question": "¿En qué ámbitos sigue usándose la película radiográfica según el libro?", "options": {"A": "Odontología y veterinaria", "B": "Resonancia magnética", "C": "Radioscopia intervencionista", "D": "Mamografía digital y TC"}, "answer": "A", "explanation": "Por necesidades clínicas determinadas."}, {"id": "ffe06-6-q02", "category": "Imagen analógica y película radiográfica", "question": "¿Qué se forma en el centro de sensibilidad del cristal al exponer la película?", "options": {"A": "Iones de bromo libres", "B": "Átomos de europio activado", "C": "Átomos de plata metálica", "D": "Positrones"}, "answer": "C", "explanation": "Constituyen el centro de la imagen latente."}, {"id": "ffe06-6-q03", "category": "Imagen analógica y película radiográfica", "question": "¿Qué propiedad de la película indica la velocidad con la que responde a la radiación?", "options": {"A": "La sensibilidad", "B": "La resolución", "C": "La latitud", "D": "El contraste"}, "answer": "A", "explanation": "Los cristales grandes son más sensibles."}, {"id": "ffe06-6-q04", "category": "Pantallas de refuerzo, chasis y luminiscencia", "question": "¿Qué se consigue al convertir los rayos X en luz con pantallas de refuerzo?", "options": {"A": "Aumentar la dosis al paciente", "B": "Sustituir el revelado", "C": "Eliminar la radiación dispersa", "D": "Reducir la exposición necesaria"}, "answer": "D", "explanation": "La película es mucho más sensible a la luz que a los rayos X."}, {"id": "ffe06-6-q05", "category": "Pantallas de refuerzo, chasis y luminiscencia", "question": "¿Qué tipo de luminiscencia emplean las pantallas de refuerzo?", "options": {"A": "Quimioluminiscencia", "B": "Fluorescencia", "C": "Termoluminiscencia", "D": "Fosforescencia prolongada"}, "answer": "B", "explanation": "Emiten luz mientras reciben los rayos X."}, {"id": "ffe06-6-q06", "category": "Pantallas de refuerzo, chasis y luminiscencia", "question": "¿Qué otro dispositivo de radiología basa su funcionamiento en la luminiscencia, además de las pantallas?", "options": {"A": "El generador de alta tensión", "B": "El intensificador de imagen", "C": "El colimador", "D": "La rejilla antidifusora"}, "answer": "B", "explanation": "Su fósforo de entrada convierte los rayos X en luz."}, {"id": "ffe06-6-q07", "category": "Intensificador de imagen y radioscopia", "question": "¿Qué recibe el intensificador de imagen?", "options": {"A": "Los rayos X que atraviesan al paciente", "B": "Los ultrasonidos del transductor", "C": "La radiación de fuga de la carcasa", "D": "La luz del colimador del equipo"}, "answer": "A", "explanation": "Los transforma en luz visible de alta intensidad."}, {"id": "ffe06-6-q08", "category": "Intensificador de imagen y radioscopia", "question": "¿Qué orden siguen los componentes del intensificador?", "options": {"A": "Lentes, fósforo de salida y fotocátodo", "B": "Fotocátodo, ánodo y fósforo de entrada, en ese orden", "C": "Fósforo de entrada, fotocátodo, lentes y fósforo de salida", "D": "Fósforo de salida, lentes y fotocátodo"}, "answer": "C", "explanation": "El fósforo de salida está junto al ánodo."}, {"id": "ffe06-6-q09", "category": "Intensificador de imagen y radioscopia", "question": "¿Qué ventaja tienen los paneles planos frente a los intensificadores en radioscopia según el libro?", "options": {"A": "La necesidad de usar película radiográfica", "B": "Imágenes estáticas y dinámicas de alto contraste y resolución", "C": "Una menor resolución espacial que el intensificador", "D": "Un mayor volumen y peso del equipo de quirófano"}, "answer": "B", "explanation": "Pueden reemplazar a películas e intensificadores."}, {"id": "ffe06-6-q10", "category": "Intensificador de imagen y radioscopia", "question": "¿Para qué se usa el arco en C con intensificador?", "options": {"A": "Para mamografía digital", "B": "Para densitometría ósea", "C": "Para TC de urgencias", "D": "Para imagen en quirófano"}, "answer": "D", "explanation": "Permite visualizar en tiempo real durante la cirugía."}, {"id": "ffe06-6-q11", "category": "Identificación de la imagen e imagen digital", "question": "¿Qué es una imagen digital según el libro?", "options": {"A": "Una película revelada y escaneada", "B": "Un conjunto de ondas sonoras digitalizadas", "C": "Una matriz de dígitos que delimita celdas llamadas píxeles", "D": "Una imagen cuyas densidades varían de forma continua"}, "answer": "C", "explanation": "Cada píxel tiene un valor discreto de gris."}, {"id": "ffe06-6-q12", "category": "Identificación de la imagen e imagen digital", "question": "¿Cuántos valores distintos permite un píxel de 3 bits?", "options": {"A": "3", "B": "9", "C": "6", "D": "8"}, "answer": "D", "explanation": "2³ = 8."}, {"id": "ffe06-6-q13", "category": "Identificación de la imagen e imagen digital", "question": "¿Qué relación existe entre exposición y densidad en los detectores digitales?", "options": {"A": "Logarítmica decreciente", "B": "Proporcional y constante", "C": "Sigmoide", "D": "Inversa"}, "answer": "B", "explanation": "Desde exposiciones muy bajas se genera señal detectable."}, {"id": "ffe06-6-q14", "category": "Identificación de la imagen e imagen digital", "question": "¿De dónde obtiene el operador los datos identificativos del paciente?", "options": {"A": "De la etiqueta impresa en el chasis", "B": "Del software de gestión del servicio de radiología", "C": "Del panel de control del colimador", "D": "De la memoria del técnico que realiza la prueba"}, "answer": "B", "explanation": "Los datos se recogen previamente en el sistema (RIS)."}, {"id": "ffe06-6-q15", "category": "Radiografía computarizada (CR)", "question": "¿Qué ocurre en la etapa A del proceso CR según el libro?", "options": {"A": "La luz emitida se amplifica y digitaliza", "B": "El láser barre la placa en el lector", "C": "Los rayos X excitan electrones de la banda de valencia", "D": "La placa se borra con luz intensa"}, "answer": "C", "explanation": "La interacción es fotoeléctrica."}, {"id": "ffe06-6-q16", "category": "Radiografía computarizada (CR)", "question": "¿Qué tipo de imagen almacena la placa de CR entre la exposición y la lectura?", "options": {"A": "Impresa", "B": "Fluoroscópica", "C": "Revelada", "D": "Latente"}, "answer": "D", "explanation": "Se conserva parcialmente durante horas."}, {"id": "ffe06-6-q17", "category": "Radiografía computarizada (CR)", "question": "¿Qué ventajas compartidas tienen CR y DR?", "options": {"A": "Ambas producen imagen digital", "B": "Ambas usan película", "C": "Ambas necesitan revelado químico", "D": "Ambas carecen de detector"}, "answer": "A", "explanation": "La CR necesita lector; la DR, no."}, {"id": "ffe06-6-q18", "category": "Radiografía computarizada (CR)", "question": "¿Qué tipo de energía proporciona el láser a la placa CR?", "options": {"A": "Un campo magnético que reorienta los electrones", "B": "Luz que libera los electrones atrapados", "C": "Calor intenso que funde el fósforo", "D": "Rayos X de baja energía que reexponen la placa"}, "answer": "B", "explanation": "Se emite luz de una longitud de onda distinta, que se capta."}, {"id": "ffe06-6-q19", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué tecnologías incluye la radiografía digital directa según el libro?", "options": {"A": "CCD, paneles TFT y recuento de fotones", "B": "Solo las placas fotoestimulables de memoria", "C": "Intensificadores de imagen y negatoscopios", "D": "Solo la película con pantalla de refuerzo"}, "answer": "A", "explanation": "Bajo las siglas DDR conviven varias tecnologías."}, {"id": "ffe06-6-q20", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué detector digital usa silicio cristalino para contar fotones individualmente?", "options": {"A": "El de conversión directa", "B": "La placa CR", "C": "El de recuento de fotones", "D": "El CCD"}, "answer": "C", "explanation": "Registra cada interacción como un pulso."}, {"id": "ffe06-6-q21", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "En los detectores TFT, la imagen digital obtenida tras la conversión A/D:", "options": {"A": "Ya está lista para el diagnóstico sin procesar", "B": "Se borra de inmediato del detector", "C": "Se imprime directamente en película", "D": "Debe procesarse para adecuarla al diagnóstico"}, "answer": "D", "explanation": "Es una imagen en bruto."}, {"id": "ffe06-6-q22", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué material de los paneles directos es sensible a los rayos X?", "options": {"A": "El selenio amorfo", "B": "El yoduro de cesio", "C": "El oxisulfuro de gadolinio", "D": "El silicio amorfo"}, "answer": "A", "explanation": "Los indirectos usan un centelleador como CsI."}, {"id": "ffe06-6-q23", "category": "Factores que condicionan la calidad de la imagen", "question": "¿Cómo se reduce la magnificación además de acercar el objeto al receptor?", "options": {"A": "Usando foco grueso", "B": "Reduciendo la SID", "C": "Aumentando la SID", "D": "Reduciendo el kVp"}, "answer": "C", "explanation": "Con más distancia foco-receptor, los rayos son más paralelos."}, {"id": "ffe06-6-q24", "category": "Factores que condicionan la calidad de la imagen", "question": "¿Qué genera distorsión al radiografiar estructuras de igual tamaño a distintas distancias del receptor?", "options": {"A": "El ruido cuántico del detector", "B": "La superposición y la diferente magnificación", "C": "La radiación de fuga del tubo", "D": "El movimiento de la rejilla móvil"}, "answer": "B", "explanation": "Las más alejadas del receptor aparecen más grandes."}, {"id": "ffe06-6-q25", "category": "Factores que condicionan la calidad de la imagen", "question": "¿Qué determina la resolución de contraste?", "options": {"A": "El tamaño del foco efectivo del tubo", "B": "La distancia foco-receptor seleccionada", "C": "El número de píxeles de la matriz", "D": "La capacidad de diferenciar estructuras de Z y densidad similares"}, "answer": "D", "explanation": "Se relaciona con la definición de la imagen."}]}, {"id": "ffe06-7", "temaNum": 6, "temaLabel": "Cap. 6", "tema": "Procesado y tratamiento de la imagen en radiología convencional", "group": "Bloque 6.1 · Película, intensificador, imagen digital y calidad", "short": "Test 7", "title": "Cap. 6 · Procesado de la imagen radiológica · Test 7 de 8", "subtitle": "Fundamentos físicos y equipos (Síntesis) · Cap. 6: 8 tests de 25 preguntas · Imagen analógica y película radiográfica; Pantallas de refuerzo, chasis y luminiscencia; Intensificador de imagen y radioscopia; Identificación de la imagen e imagen digital; Radiografía computarizada (CR); Radiografía digital directa: CCD, paneles TFT y recuento de fotones; Factores que condicionan la calidad de la imagen · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos y equipos", "questions": [{"id": "ffe06-7-q01", "category": "Imagen analógica y película radiográfica", "question": "¿Qué tipo de imagen se valoraba en el negatoscopio?", "options": {"A": "La imagen de CR en monitor", "B": "La imagen de TC en estación", "C": "La película radiográfica", "D": "La radioscopia"}, "answer": "C", "explanation": "Hoy las imágenes se valoran en monitores."}, {"id": "ffe06-7-q02", "category": "Imagen analógica y película radiográfica", "question": "¿Qué ocurre con los cristales de haluro no expuestos en el fijado?", "options": {"A": "Se convierten en plata metálica", "B": "Se eliminan de la emulsión", "C": "Se quedan en la película", "D": "Se vuelven fosforescentes"}, "answer": "B", "explanation": "Así la imagen deja de ser sensible a la luz."}, {"id": "ffe06-7-q03", "category": "Imagen analógica y película radiográfica", "question": "¿Por qué no son reutilizables las películas radiográficas?", "options": {"A": "Porque el revelado y fijado modifican su emulsión de forma permanente", "B": "Porque se rompen al exponerse a los rayos X", "C": "Porque la imagen se borra sola a las pocas horas", "D": "Porque se vuelven radiactivas tras la exposición"}, "answer": "A", "explanation": "Las placas de CR, en cambio, se borran y reutilizan."}, {"id": "ffe06-7-q04", "category": "Pantallas de refuerzo, chasis y luminiscencia", "question": "¿Qué receptor de imagen digital puede compararse con las pantallas de refuerzo?", "options": {"A": "Los paneles de selenio amorfo", "B": "Los fotodiodos de silicio", "C": "Las placas fotoestimulables de CR", "D": "Los dispositivos de carga acoplada"}, "answer": "C", "explanation": "Ambos usan fósforos luminiscentes."}, {"id": "ffe06-7-q05", "category": "Pantallas de refuerzo, chasis y luminiscencia", "question": "¿Qué componentes forman el receptor de imagen con película?", "options": {"A": "Intensificador de imagen y cámara de vídeo", "B": "Chasis, pantallas de refuerzo y película", "C": "Placa de fósforo y lector láser", "D": "Panel TFT y ordenador de adquisición"}, "answer": "B", "explanation": "El chasis protege de la luz."}, {"id": "ffe06-7-q06", "category": "Pantallas de refuerzo, chasis y luminiscencia", "question": "¿Qué pasa con la luz que emite una pantalla fosforescente tras retirar la radiación?", "options": {"A": "Se detiene instantáneamente al cesar la radiación", "B": "Continúa emitiéndose durante un tiempo", "C": "Se convierte en rayos X de baja energía", "D": "Desaparece antes incluso de empezar"}, "answer": "B", "explanation": "Es lo que diferencia la fosforescencia de la fluorescencia."}, {"id": "ffe06-7-q07", "category": "Intensificador de imagen y radioscopia", "question": "¿Qué tipo de imagen ofrece la radioscopia?", "options": {"A": "Tridimensional sin rayos X", "B": "Funcional con radiofármacos", "C": "Estática de alta resolución", "D": "Dinámica en tiempo real"}, "answer": "D", "explanation": "Permite seguir procedimientos y movimientos."}, {"id": "ffe06-7-q08", "category": "Intensificador de imagen y radioscopia", "question": "¿Qué establece la aceleración de los electrones en el intensificador?", "options": {"A": "El efecto talón del ánodo", "B": "La rejilla antidifusora del equipo", "C": "El campo magnético de un imán superconductor", "D": "La diferencia de potencial entre fotocátodo y ánodo"}, "answer": "D", "explanation": "Los electrones ganan energía antes de llegar al fósforo de salida."}, {"id": "ffe06-7-q09", "category": "Intensificador de imagen y radioscopia", "question": "¿Qué ocurre con la dosis al personal con los intensificadores actuales?", "options": {"A": "Se duplica en cada intervención", "B": "No varía respecto a los equipos antiguos", "C": "Se reduce significativamente", "D": "Aumenta mucho por la cercanía al paciente"}, "answer": "C", "explanation": "Su diseño también reduce los efectos sobre la piel del paciente."}, {"id": "ffe06-7-q10", "category": "Intensificador de imagen y radioscopia", "question": "¿Cuántos años llevan usándose las películas e intensificadores en diagnóstico según el libro?", "options": {"A": "Más de 50 años", "B": "Unos 5 años", "C": "Más de 200 años", "D": "Menos de 10 años"}, "answer": "A", "explanation": "Los paneles planos pueden reemplazarlos."}, {"id": "ffe06-7-q11", "category": "Identificación de la imagen e imagen digital", "question": "¿Cuántos niveles de gris permite un píxel de 1 bit?", "options": {"A": "8", "B": "4", "C": "1", "D": "2"}, "answer": "D", "explanation": "Negro o blanco."}, {"id": "ffe06-7-q12", "category": "Identificación de la imagen e imagen digital", "question": "¿Qué se ajusta mediante una función matemática según la intensidad de rayos X que alcanza el receptor?", "options": {"A": "El tamaño del foco efectivo del tubo", "B": "La velocidad de giro del ánodo", "C": "La tensión de la red eléctrica", "D": "El rango de grises o rango dinámico"}, "answer": "D", "explanation": "Un rango mayor mejora la resolución de contraste."}, {"id": "ffe06-7-q13", "category": "Identificación de la imagen e imagen digital", "question": "¿Qué dato debe indicarse si la posición del paciente no se ajusta al protocolo?", "options": {"A": "El modelo comercial del tubo", "B": "El número de píxeles del detector", "C": "El tiempo de revelado empleado", "D": "Decúbito, bipedestación u oblicuidad"}, "answer": "D", "explanation": "Es un identificador específico."}, {"id": "ffe06-7-q14", "category": "Identificación de la imagen e imagen digital", "question": "¿Qué indicador muestra la dirección del haz si se angula el tubo?", "options": {"A": "A o P (anterior o posterior)", "B": "D o I (derecha o izquierda)", "C": "C-c o c-C (cráneo-caudal o caudo-craneal)", "D": "kVp y mAs empleados en el disparo"}, "answer": "C", "explanation": "Forma parte de los identificadores específicos."}, {"id": "ffe06-7-q15", "category": "Radiografía computarizada (CR)", "question": "¿Qué material forma el chasis donde se colocan las placas de CR?", "options": {"A": "Vidrio", "B": "Plomo", "C": "Wolframio sinterizado con renio", "D": "Plástico o fibra de carbono"}, "answer": "D", "explanation": "Es similar al chasis de película convencional."}, {"id": "ffe06-7-q16", "category": "Radiografía computarizada (CR)", "question": "¿Qué se excita en el elemento activo de la placa CR al recibir los rayos X?", "options": {"A": "Los electrones de la banda de valencia", "B": "Los protones del núcleo del bario", "C": "Los neutrones del núcleo", "D": "Los fotones de luz del láser"}, "answer": "A", "explanation": "Saltan a la banda de conducción y quedan atrapados."}, {"id": "ffe06-7-q17", "category": "Radiografía computarizada (CR)", "question": "¿Qué transmite el fotodetector al sistema informático en la CR?", "options": {"A": "Una señal eléctrica amplificada", "B": "Una imagen impresa en papel térmico", "C": "Una película revelada en la procesadora", "D": "Un haz láser de lectura"}, "answer": "A", "explanation": "El software construye con ella la imagen digital."}, {"id": "ffe06-7-q18", "category": "Radiografía computarizada (CR)", "question": "¿Qué paso del procesado CR elimina la imagen residual?", "options": {"A": "La amplificación de la señal en el fotodetector", "B": "La exposición a luz intensa", "C": "El revelado químico de la lámina", "D": "La lectura de la placa con el láser rojo"}, "answer": "B", "explanation": "Deja la placa preparada para otra exposición."}, {"id": "ffe06-7-q19", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué produce el centelleador de un detector indirecto al recibir rayos X?", "options": {"A": "Carga eléctrica directamente, sin paso intermedio", "B": "Ultrasonidos de alta frecuencia", "C": "Luz visible proporcional a la energía incidente", "D": "Positrones de aniquilación"}, "answer": "C", "explanation": "Después la luz se convierte en carga en el fotodiodo."}, {"id": "ffe06-7-q20", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Dónde se almacena temporalmente la carga en un detector de panel plano?", "options": {"A": "En el chasis", "B": "En el fósforo de salida", "C": "En el condensador del TFT", "D": "En la lámina fotoestimulable"}, "answer": "C", "explanation": "Luego se dirige a amplificadores y conversores A/D."}, {"id": "ffe06-7-q21", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué tecnología se utiliza también en cámaras de vídeo y fotografía digital?", "options": {"A": "El selenio amorfo", "B": "El CCD", "C": "La placa CR", "D": "La película de haluro"}, "answer": "B", "explanation": "En radiología se combina con dispositivos ópticos."}, {"id": "ffe06-7-q22", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué detector digital tiene mejor resolución espacial por no producir divergencia luminosa?", "options": {"A": "El de conversión directa", "B": "El de conversión indirecta", "C": "La placa CR", "D": "El CCD acoplado por lentes"}, "answer": "A", "explanation": "La carga se recoge directamente."}, {"id": "ffe06-7-q23", "category": "Factores que condicionan la calidad de la imagen", "question": "¿De qué factores dependen las cuatro características de calidad de imagen según el libro?", "options": {"A": "De factores geométricos y del paciente", "B": "Del color y la paleta de la imagen", "C": "Solo de las características del monitor", "D": "Solo del fabricante del equipo de rayos X"}, "answer": "A", "explanation": "Resolución, contraste, ruido y artefactos."}, {"id": "ffe06-7-q24", "category": "Factores que condicionan la calidad de la imagen", "question": "¿Qué áreas sufren mayor distorsión según el libro?", "options": {"A": "Las áreas centrales", "B": "Las áreas gruesas", "C": "Las áreas finas", "D": "Ninguna"}, "answer": "B", "explanation": "El grosor no es igual en toda la región radiografiada."}, {"id": "ffe06-7-q25", "category": "Factores que condicionan la calidad de la imagen", "question": "¿Qué afecta al contraste dependiendo del paciente?", "options": {"A": "El tamaño del foco efectivo", "B": "La SID seleccionada", "C": "La densidad y el espesor", "D": "La rejilla utilizada"}, "answer": "C", "explanation": "Un sujeto grueso atenúa más que uno delgado."}]}, {"id": "ffe06-8", "temaNum": 6, "temaLabel": "Cap. 6", "tema": "Procesado y tratamiento de la imagen en radiología convencional", "group": "Bloque 6.1 · Película, intensificador, imagen digital y calidad", "short": "Test 8", "title": "Cap. 6 · Procesado de la imagen radiológica · Test 8 de 8", "subtitle": "Fundamentos físicos y equipos (Síntesis) · Cap. 6: 8 tests de 25 preguntas · Imagen analógica y película radiográfica; Pantallas de refuerzo, chasis y luminiscencia; Intensificador de imagen y radioscopia; Identificación de la imagen e imagen digital; Radiografía computarizada (CR); Radiografía digital directa: CCD, paneles TFT y recuento de fotones; Factores que condicionan la calidad de la imagen · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos y equipos", "questions": [{"id": "ffe06-8-q01", "category": "Imagen analógica y película radiográfica", "question": "¿Qué es la película radiográfica?", "options": {"A": "Un detector electrónico de panel plano de selenio", "B": "Una placa de fósforo fotoestimulable de memoria", "C": "Un dispositivo de carga acoplada con lentes", "D": "Un soporte que recoge la imagen de la absorción diferencial"}, "answer": "D", "explanation": "Base de poliéster con emulsión de haluros de plata."}, {"id": "ffe06-8-q02", "category": "Imagen analógica y película radiográfica", "question": "¿Qué mejora el contraste de la película?", "options": {"A": "Cristales grandes y de distribución heterogénea", "B": "Una base de poliéster más gruesa", "C": "Una capa de emulsión más fina y escasa", "D": "La homogeneidad de tamaño y distribución de los cristales"}, "answer": "D", "explanation": "Así se obtienen tonos más definidos."}, {"id": "ffe06-8-q03", "category": "Imagen analógica y película radiográfica", "question": "¿Qué ocurre con la película si se abre a la luz antes de revelarla?", "options": {"A": "Se convierte en digital", "B": "Mejora el contraste", "C": "Se vela", "D": "Se fija"}, "answer": "C", "explanation": "Por eso se manipula en cuarto oscuro."}, {"id": "ffe06-8-q04", "category": "Pantallas de refuerzo, chasis y luminiscencia", "question": "¿Qué es un chasis o casete?", "options": {"A": "El lector de placas de radiografía computarizada", "B": "La consola de mandos del equipo", "C": "El tubo de rayos X con su carcasa", "D": "El soporte rígido que contiene las pantallas y la película"}, "answer": "D", "explanation": "También se usa en CR."}, {"id": "ffe06-8-q05", "category": "Pantallas de refuerzo, chasis y luminiscencia", "question": "¿Por qué se emplean tierras raras en las pantallas de refuerzo?", "options": {"A": "Por su eficiencia al absorber rayos X y emitir luz", "B": "Porque son transparentes a los rayos X", "C": "Porque son muy baratas, ligeras y abundantes", "D": "Porque son elementos radiactivos de vida larga"}, "answer": "A", "explanation": "Absorben por efecto fotoeléctrico."}, {"id": "ffe06-8-q06", "category": "Pantallas de refuerzo, chasis y luminiscencia", "question": "¿Qué fenómeno físico rige tanto la fluorescencia como la fosforescencia?", "options": {"A": "La inducción electromagnética de Faraday", "B": "El mismo mecanismo de luminiscencia", "C": "La resonancia magnética nuclear", "D": "El efecto Compton"}, "answer": "B", "explanation": "Solo difieren en la duración de la emisión."}, {"id": "ffe06-8-q07", "category": "Intensificador de imagen y radioscopia", "question": "¿Qué función tiene el intensificador de imagen?", "options": {"A": "Producir el haz de rayos X que recibe el paciente", "B": "Medir la dosis absorbida en la piel", "C": "Convertir los rayos X en luz visible de alta intensidad", "D": "Colimar el haz primario"}, "answer": "C", "explanation": "Mediante un proceso fluoroscópico."}, {"id": "ffe06-8-q08", "category": "Intensificador de imagen y radioscopia", "question": "¿Qué ocurre con la imagen en el intensificador al pasar del fósforo de entrada al de salida?", "options": {"A": "Aumenta de tamaño y pierde brillo progresivamente", "B": "Se reduce de tamaño y aumenta su brillo", "C": "Se invierte de color, de negro a blanco", "D": "No cambia de tamaño ni de brillo"}, "answer": "B", "explanation": "La minificación concentra la luz."}, {"id": "ffe06-8-q09", "category": "Intensificador de imagen y radioscopia", "question": "¿Qué tipo de lentes enfocan los electrones en el intensificador?", "options": {"A": "Lentes acústicas piezoeléctricas", "B": "Lentes de vidrio óptico", "C": "Lentes electrostáticas", "D": "Lentes de plomo"}, "answer": "C", "explanation": "Dirigen los electrones hacia el fósforo de salida."}, {"id": "ffe06-8-q10", "category": "Intensificador de imagen y radioscopia", "question": "¿Qué dispositivo de imagen sustituye progresivamente al conjunto intensificador-cámara?", "options": {"A": "El detector de panel plano", "B": "El negatoscopio", "C": "La placa de CR", "D": "La película de alta velocidad"}, "answer": "A", "explanation": "Convierte directamente los rayos X en imagen digital."}, {"id": "ffe06-8-q11", "category": "Identificación de la imagen e imagen digital", "question": "¿Qué caracteriza a la señal digital?", "options": {"A": "Valores discretos, normalmente en código binario", "B": "Imágenes que no se dividen en píxeles", "C": "Ausencia de cualquier valor numérico", "D": "Valores continuos sin saltos entre ellos"}, "answer": "A", "explanation": "Cada píxel tiene un valor concreto."}, {"id": "ffe06-8-q12", "category": "Identificación de la imagen e imagen digital", "question": "¿Cuántos bits por píxel tienen las imágenes de los equipos actuales según el libro?", "options": {"A": "32 o 64", "B": "8 o 12", "C": "1 o 2", "D": "256"}, "answer": "B", "explanation": "Es decir, 256 o 4.096 niveles de gris."}, {"id": "ffe06-8-q13", "category": "Identificación de la imagen e imagen digital", "question": "¿Qué identificadores generales deben constar en la imagen además del nombre?", "options": {"A": "Número de historia, fecha, edad, sexo y centro", "B": "Solo el diagnóstico de sospecha del médico", "C": "El tipo de rejilla antidifusora utilizada", "D": "El modelo comercial del tubo de rayos X"}, "answer": "A", "explanation": "También la identificación del técnico."}, {"id": "ffe06-8-q14", "category": "Identificación de la imagen e imagen digital", "question": "¿Qué permite la imagen digital frente a la película?", "options": {"A": "Prescindir de identificar al paciente", "B": "Editar y enviar imágenes al instante", "C": "Revelar en cuarto oscuro", "D": "Eliminar la necesidad de radiación"}, "answer": "B", "explanation": "Se valoran en monitor con gran calidad."}, {"id": "ffe06-8-q15", "category": "Radiografía computarizada (CR)", "question": "¿Qué tipo de láminas utiliza la radiografía computarizada?", "options": {"A": "Paneles de selenio", "B": "Detectores de silicio cristalino", "C": "Películas de doble emulsión", "D": "Láminas fotoestimulables de memoria"}, "answer": "D", "explanation": "Aprovechan la fosforescencia."}, {"id": "ffe06-8-q16", "category": "Radiografía computarizada (CR)", "question": "¿Qué ocurre con la energía cinética de los electrones liberados por interacción fotoeléctrica en la placa CR?", "options": {"A": "Hace que escapen del chasis de fibra de carbono", "B": "Se convierte en rayos X característicos", "C": "Se pierde dentro del núcleo del europio", "D": "Les permite saltar a la banda de conducción"}, "answer": "D", "explanation": "Después quedan atrapados al perder pequeñas cantidades de energía."}, {"id": "ffe06-8-q17", "category": "Radiografía computarizada (CR)", "question": "¿Dónde se procesa la placa de CR?", "options": {"A": "En el tubo de rayos X de la sala", "B": "En el colimador luminoso", "C": "En la procesadora o lector de placas", "D": "En el panel TFT del bucky mural"}, "answer": "C", "explanation": "Allí se produce la fosforescencia fotoestimulada."}, {"id": "ffe06-8-q18", "category": "Radiografía computarizada (CR)", "question": "¿Por qué la CR se considera radiología digital indirecta?", "options": {"A": "Porque la imagen final que obtiene es analógica", "B": "Porque utiliza película radiográfica convencional", "C": "Porque necesita un paso de lectura para obtener la imagen", "D": "Porque no utiliza rayos X para formar la imagen"}, "answer": "C", "explanation": "La DR transfiere la imagen sin lector."}, {"id": "ffe06-8-q19", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué hace un detector digital directo con los rayos X?", "options": {"A": "Los convierte en luz y después en carga eléctrica", "B": "Los almacena en trampas de electrones", "C": "Los convierte directamente en carga eléctrica", "D": "Los revela químicamente en una procesadora"}, "answer": "C", "explanation": "Usa una capa de selenio amorfo."}, {"id": "ffe06-8-q20", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué detectores se consideran una tecnología transitoria frente a los paneles planos?", "options": {"A": "Los de recuento de fotones", "B": "Los de silicio amorfo", "C": "Los de selenio amorfo", "D": "Los CCD"}, "answer": "D", "explanation": "Los paneles planos ofrecen mejor calidad y diseño compacto."}, {"id": "ffe06-8-q21", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué componente electrónico dirige la carga de cada píxel en un panel plano?", "options": {"A": "El transistor de película fina (TFT)", "B": "El diodo rectificador del generador", "C": "El láser rojo del lector de placas", "D": "El fósforo de salida del intensificador"}, "answer": "A", "explanation": "Después se amplifica y digitaliza."}, {"id": "ffe06-8-q22", "category": "Radiografía digital directa: CCD, paneles TFT y recuento de fotones", "question": "¿Qué material es característico de la matriz de fotodiodos de los detectores indirectos?", "options": {"A": "Bromuro de plata", "B": "Silicio amorfo", "C": "Selenio amorfo", "D": "Plomo"}, "answer": "B", "explanation": "Recibe la luz del centelleador."}, {"id": "ffe06-8-q23", "category": "Factores que condicionan la calidad de la imagen", "question": "¿Qué factor de calidad de la imagen depende del tamaño del foco?", "options": {"A": "El desenfoque geométrico", "B": "La latitud de la emulsión", "C": "La magnificación", "D": "El ruido cuántico"}, "answer": "A", "explanation": "Un foco mayor produce más penumbra."}, {"id": "ffe06-8-q24", "category": "Factores que condicionan la calidad de la imagen", "question": "¿Qué ocurre con la magnificación si aumenta la distancia objeto-receptor?", "options": {"A": "Desaparece", "B": "Disminuye", "C": "No varía", "D": "Aumenta"}, "answer": "D", "explanation": "Por eso el objeto debe estar lo más cerca posible del receptor."}, {"id": "ffe06-8-q25", "category": "Factores que condicionan la calidad de la imagen", "question": "¿Qué factor geométrico aparece porque el receptor y la región radiografiada no son perfectamente paralelos?", "options": {"A": "El desenfoque", "B": "La distorsión", "C": "El ruido", "D": "El contraste"}, "answer": "B", "explanation": "También la causan el grosor y la superposición."}]}];
+
+let activeExamIndex = 0;
+let state = null;
+
+function $(sel){ return document.querySelector(sel); }
+function $all(sel){ return Array.from(document.querySelectorAll(sel)); }
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function showScreen(id){
+  $all('.screen').forEach(s=>s.classList.remove('active'));
+  $('#'+id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+
+const openTemas = new Set();
+const STORE_KEY = 'ffe-c06-ultimo-test';
+try{
+  const saved = localStorage.getItem(STORE_KEY);
+  const k = EXAM_BANK.findIndex(e=>e.id===saved);
+  if(k >= 0) activeExamIndex = k;
+}catch(e){}
+openTemas.add(EXAM_BANK[activeExamIndex].temaNum);
+
+function renderPicker(){
+  const wrap = $('#examPills');
+  wrap.innerHTML = '';
+  const temas = [];
+  EXAM_BANK.forEach((ex, i)=>{
+    let t = temas.find(x=>x.num===ex.temaNum);
+    if(!t){ t = {num:ex.temaNum, label:ex.temaLabel, name:ex.tema, groups:[], n:0}; temas.push(t); }
+    let g = t.groups.find(x=>x.key===ex.group);
+    if(!g){ g = {key:ex.group, items:[]}; t.groups.push(g); }
+    g.items.push(i); t.n++;
+  });
+  const active = EXAM_BANK[activeExamIndex];
+  temas.forEach(t=>{
+    const d = document.createElement('details');
+    d.className = 'tema' + (t.num===active.temaNum ? ' has-active' : '');
+    d.open = openTemas.has(t.num);
+    d.addEventListener('toggle', ()=>{ if(d.open) openTemas.add(t.num); else openTemas.delete(t.num); });
+    const s = document.createElement('summary');
+    s.innerHTML = '<span class="tema-num">' + escapeHtml(t.label || ('Tema ' + t.num)) + '</span><span class="tema-name">' + escapeHtml(t.name) + '</span><span class="tema-count">' + t.groups.length + (t.groups.length===1?' bloque · ':' bloques · ') + t.n + ' tests</span>';
+    d.appendChild(s);
+    t.groups.forEach(g=>{
+      const row = document.createElement('div');
+      row.className = 'group-row';
+      const lab = document.createElement('span');
+      lab.className = 'group-label';
+      const gm = /^(?:Bloque\s+)?(\d+(?:\.\d+)?)\s*(?:·\s*(.+))?$/.exec(g.key);
+      lab.textContent = gm ? gm[1] : g.key;
+      row.appendChild(lab);
+      const body = document.createElement('div');
+      body.className = 'group-body';
+      if(gm && gm[2]){
+        const nm = document.createElement('div');
+        nm.className = 'group-name';
+        nm.textContent = gm[2];
+        body.appendChild(nm);
+      }
+      const pills = document.createElement('div');
+      pills.className = 'pill-row';
+      g.items.forEach(i=>{
+        const p = document.createElement('div');
+        p.className = 'pill' + (i===activeExamIndex ? ' selected' : '');
+        p.textContent = EXAM_BANK[i].short;
+        p.title = EXAM_BANK[i].title;
+        p.onclick = ()=>{
+          activeExamIndex = i;
+          try{ localStorage.setItem(STORE_KEY, EXAM_BANK[i].id); }catch(e){}
+          initSetup();
+          const target = document.querySelector('#setupTitle');
+          if(target && target.scrollIntoView) target.closest('.card').scrollIntoView({behavior:'smooth', block:'start'});
+        };
+        pills.appendChild(p);
+      });
+      body.appendChild(pills);
+      row.appendChild(body);
+      d.appendChild(row);
+    });
+    wrap.appendChild(d);
+  });
+}
+
+/* ---------------- Setup screen ---------------- */
+function initSetup(){
+  const examPickerCard = $('#examPickerCard');
+  if(EXAM_BANK.length > 1){
+    examPickerCard.style.display = 'block';
+    renderPicker();
+  } else {
+    examPickerCard.style.display = 'none';
+  }
+
+  const exam = EXAM_BANK[activeExamIndex];
+  $('#examBrand').textContent = exam.brand || 'Técnico/a Radiodiagnóstico';
+  $('#examTitleText').textContent = exam.title;
+  $('#examSubtitleText').textContent = exam.subtitle || '';
+  $('#setupTitle').textContent = exam.title;
+  $('#setupSubtitle').textContent = exam.subtitle || 'Configura tu sesión de práctica antes de empezar.';
+  $('#statTotal').textContent = exam.questions.length;
+  const cats = new Set(exam.questions.map(q=>q.category));
+  $('#statCats').textContent = cats.size;
+  const optCounts = new Set(exam.questions.map(q=>Object.keys(q.options).length));
+  $('#statOpts').textContent = optCounts.size === 1 ? [...optCounts][0] : [...optCounts].sort().join('/');
+
+  const counts = [10, 25, 50, exam.questions.length];
+  const uniqCounts = Array.from(new Set(counts)).filter(n=>n<=exam.questions.length);
+  const pillRow = $('#countPills');
+  pillRow.innerHTML = '';
+  let selectedCount = exam.questions.length;
+  uniqCounts.forEach(n=>{
+    const p = document.createElement('div');
+    p.className = 'pill' + (n===selectedCount ? ' selected':'');
+    p.textContent = (n===exam.questions.length) ? 'Todas (' + n + ')' : n;
+    p.dataset.n = n;
+    p.onclick = ()=>{
+      $all('#countPills .pill').forEach(el=>el.classList.remove('selected'));
+      p.classList.add('selected');
+      pillRow.dataset.selected = n;
+    };
+    pillRow.appendChild(p);
+  });
+  pillRow.dataset.selected = selectedCount;
+
+  $all('.toggle-opt').forEach(t=>{
+    t.onclick = ()=>{
+      $all('.toggle-opt').forEach(x=>x.classList.remove('selected'));
+      t.classList.add('selected');
+      $('#modeToggle').dataset.mode = t.dataset.mode;
+    };
+  });
+  if(!$('#modeToggle').dataset.mode) $('#modeToggle').dataset.mode = 'study';
+
+  $('#startBtn').onclick = ()=>{
+    const n = parseInt(pillRow.dataset.selected, 10);
+    const mode = $('#modeToggle').dataset.mode;
+    const doShuffleQ = $('#shuffleQ').checked;
+    const doShuffleA = $('#shuffleA').checked;
+    startExam(exam, n, mode, doShuffleQ, doShuffleA);
+  };
+}
+
+/* ---------------- Build exam state ---------------- */
+function buildQuestions(exam, n, doShuffleQ, doShuffleA){
+  let pool = exam.questions.slice();
+  if(doShuffleQ) pool = shuffle(pool);
+  pool = pool.slice(0, n);
+
+  return pool.map(q=>{
+    const letters = Object.keys(q.options);
+    let order = letters.slice();
+    if(doShuffleA){
+      order = shuffle(order);
+      const isAnchor = L => /^(todas|ninguna)\b/i.test(q.options[L]);
+      order = order.filter(L=>!isAnchor(L)).concat(order.filter(isAnchor));
+    }
+    const options = order.map((L,i) => ({ letter:L, display:'ABCDEFGH'[i] || L, text:q.options[L] }));
+    return {
+      id:q.id,
+      category:q.category,
+      question:q.question,
+      options: options,
+      correctOriginalLetter: q.answer,
+      explanation: q.explanation || '',
+      selected: null,
+      flagged: false
+    };
+  });
+}
+
+function startExam(exam, n, mode, doShuffleQ, doShuffleA){
+  state = {
+    exam,
+    mode,
+    questions: buildQuestions(exam, n, doShuffleQ, doShuffleA),
+    current: 0
+  };
+  $('#headerReadout').style.display = 'block';
+  $('#progressTrack').style.display = 'block';
+  renderQuestion();
+  showScreen('screen-quiz');
+}
+
+/* ---------------- Quiz screen ---------------- */
+function renderQuestion(){
+  const total = state.questions.length;
+  const idx = state.current;
+  const q = state.questions[idx];
+
+  $('#readoutValue').textContent = 'Q ' + String(idx+1).padStart(3,'0') + '/' + String(total).padStart(3,'0');
+  $('#readoutLabel').textContent = state.mode === 'study' ? 'modo estudio' : 'modo examen';
+  $('#progressFill').style.width = (((idx)/total)*100) + '%';
+
+  $('#qCategory').textContent = q.category;
+  $('#qText').textContent = q.question;
+
+  $('#flagBtn').classList.toggle('flagged', q.flagged);
+  $('#flagLabel').textContent = q.flagged ? 'Marcada' : 'Marcar';
+  $('#flagBtn').onclick = ()=>{ q.flagged = !q.flagged; renderQuestion(); };
+
+  const optWrap = $('#qOptions');
+  optWrap.innerHTML = '';
+  const feedback = $('#feedbackLine');
+  feedback.innerHTML = '';
+
+  const answered = q.selected !== null;
+  const revealNow = state.mode === 'study' && answered;
+
+  q.options.forEach(opt=>{
+    const row = document.createElement('button');
+    row.className = 'option';
+    row.type = 'button';
+
+    const isSelected = q.selected === opt.letter;
+    const isCorrectOpt = opt.letter === q.correctOriginalLetter;
+
+    if(revealNow){
+      row.classList.add('disabled');
+      if(isCorrectOpt) row.classList.add('correct');
+      else if(isSelected && !isCorrectOpt) row.classList.add('incorrect');
+      else row.classList.add('dim');
+    } else if(isSelected){
+      row.classList.add('selected');
+    }
+
+    row.innerHTML = '<span class="option-badge">'+opt.display+'</span><span>'+escapeHtml(opt.text)+'</span>';
+
+    row.onclick = ()=>{
+      if(state.mode === 'study' && q.selected !== null) return;
+      q.selected = opt.letter;
+      renderQuestion();
+    };
+    optWrap.appendChild(row);
+  });
+
+  if(revealNow){
+    const correct = q.selected === q.correctOriginalLetter;
+    let html = '<div class="feedback-line ' + (correct?'good':'bad') + '">' +
+      (correct ? '✓ Correcto.' : '✕ Incorrecto — la respuesta correcta es la ' + q.options.find(o=>o.letter===q.correctOriginalLetter).display + '.') +
+      '</div>';
+    if(q.explanation){
+      html += '<div class="explain-box"><span class="explain-label">Explicación</span>' + escapeHtml(q.explanation) + '</div>';
+    }
+    feedback.innerHTML = html;
+  }
+
+  $('#prevBtn').disabled = idx === 0;
+  $('#prevBtn').onclick = ()=>{ state.current = Math.max(0, idx-1); renderQuestion(); };
+
+  const isLast = idx === total-1;
+  $('#nextBtn').textContent = isLast ? 'Finalizar →' : 'Siguiente →';
+  $('#nextBtn').onclick = ()=>{
+    if(isLast){ finishExam(); }
+    else { state.current = Math.min(total-1, idx+1); renderQuestion(); }
+  };
+
+  renderDots();
+}
+
+function renderDots(){
+  const wrap = $('#navDots');
+  wrap.innerHTML = '';
+  state.questions.forEach((q,i)=>{
+    const d = document.createElement('div');
+    d.className = 'nav-dot' +
+      (i===state.current ? ' current':'') +
+      (q.flagged ? ' flagged': (q.selected!==null ? ' answered':''));
+    d.title = 'Pregunta ' + (i+1);
+    d.style.cursor='pointer';
+    d.onclick = ()=>{ state.current = i; renderQuestion(); };
+    wrap.appendChild(d);
+  });
+}
+
+function escapeHtml(s){
+  const div = document.createElement('div');
+  div.textContent = s;
+  return div.innerHTML;
+}
+
+/* ---------------- Results screen ---------------- */
+function finishExam(){
+  const qs = state.questions;
+  const total = qs.length;
+  let good=0, bad=0, skip=0;
+  const byCat = {};
+
+  qs.forEach(q=>{
+    if(!byCat[q.category]) byCat[q.category] = {good:0,total:0};
+    byCat[q.category].total++;
+    if(q.selected === null) skip++;
+    else if(q.selected === q.correctOriginalLetter){ good++; byCat[q.category].good++; }
+    else bad++;
+  });
+
+  const pct = Math.round((good/total)*100);
+  $('#scoreBig').innerHTML = pct + '<span>%</span>';
+  $('#countGood').textContent = good;
+  $('#countBad').textContent = bad;
+  $('#countSkip').textContent = skip;
+  $('#reportExamTitle').textContent = state.exam.title;
+  $('#reportDate').textContent = 'Informe de resultados · ' + total + ' preguntas · modo ' + (state.mode==='study'?'estudio':'examen');
+
+  const bd = $('#breakdownList');
+  bd.innerHTML = '';
+  Object.keys(byCat).sort((a,b)=>byCat[b].total-byCat[a].total).forEach(cat=>{
+    const c = byCat[cat];
+    const pctCat = Math.round((c.good/c.total)*100);
+    const row = document.createElement('div');
+    row.className = 'breakdown-row';
+    row.innerHTML =
+      '<div class="breakdown-label">'+escapeHtml(cat)+'</div>' +
+      '<div class="breakdown-bar-track"><div class="breakdown-bar-fill" style="width:'+pctCat+'%"></div></div>' +
+      '<div class="breakdown-frac">'+c.good+'/'+c.total+'</div>';
+    bd.appendChild(row);
+  });
+
+  const reviewWrap = $('#reviewList');
+  reviewWrap.innerHTML = '';
+  const missed = qs.filter(q=>q.selected !== q.correctOriginalLetter);
+  $('#reviewEmptyNote').style.display = missed.length ? 'none' : 'block';
+  missed.forEach((q,i)=>{
+    const selOpt = q.selected ? q.options.find(o=>o.letter===q.selected) : null;
+    const yourText = selOpt ? (selOpt.display + '. ' + selOpt.text) : '(sin responder)';
+    const correctOpt = q.options.find(o=>o.letter===q.correctOriginalLetter);
+    const correctText = correctOpt.display + '. ' + correctOpt.text;
+    const item = document.createElement('div');
+    item.className = 'review-item';
+    item.innerHTML =
+      '<div class="review-q"><span class="review-num">'+(i+1)+'.</span>'+escapeHtml(q.question)+'</div>' +
+      '<div class="review-answers">' +
+        '<div class="wrong">Tu respuesta: '+escapeHtml(yourText)+'</div>' +
+        '<div class="right">Correcta: '+escapeHtml(correctText)+'</div>' +
+      '</div>' +
+      (q.explanation ? '<div class="review-explain"><b>Explicación:</b> '+escapeHtml(q.explanation)+'</div>' : '');
+    reviewWrap.appendChild(item);
+  });
+
+  $('#headerReadout').style.display = 'none';
+  $('#progressTrack').style.display = 'none';
+
+  $('#reviewMissedBtn').style.display = missed.length ? 'inline-block' : 'none';
+  $('#reviewMissedBtn').onclick = ()=>{
+    state = {
+      exam: state.exam,
+      mode: 'study',
+      questions: missed.map(q=>({...q, selected:null, flagged:false, options:q.options.slice()})),
+      current: 0
+    };
+    $('#headerReadout').style.display = 'block';
+    $('#progressTrack').style.display = 'block';
+    renderQuestion();
+    showScreen('screen-quiz');
+  };
+
+  $('#restartSameBtn').onclick = ()=>{
+    state.questions.forEach(q=>{ q.selected = null; q.flagged = false; });
+    state.current = 0;
+    $('#headerReadout').style.display = 'block';
+    $('#progressTrack').style.display = 'block';
+    renderQuestion();
+    showScreen('screen-quiz');
+  };
+
+  $('#newSetupBtn').onclick = ()=>{
+    initSetup();
+    showScreen('screen-setup');
+  };
+
+  showScreen('screen-results');
+}
+
+/* ---------------- Init ---------------- */
+initSetup();
+</script>
+</body>
+</html>

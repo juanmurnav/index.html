@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cap. 11 · Gestión de la imagen · Tests</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EEF2F5; --bg-grid:#E3E9ED; --surface:#FFFFFF; --ink:#152029; --ink-soft:#5B6B78; --ink-faint:#8C99A4; --line:#DCE3E8;
+    --accent:#155E92; --accent-strong:#0E4B77; --accent-glow:rgba(21,94,146,0.16); --accent-glow-strong:rgba(21,94,146,0.30);
+    --amber:#C4841D; --amber-bg:#FBF1DF; --good:#1C8A5E; --good-bg:#E4F5EC; --good-line:#B7E3CB; --bad:#C33F3F; --bad-bg:#FBEAEA; --bad-line:#F0BFBF;
+    --explain-bg:#F3F7FA; --radius:14px;
+    --serif-mono:'IBM Plex Mono', ui-monospace, monospace; --sans:'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --shadow-card:0 1px 2px rgba(21,32,41,0.04), 0 12px 32px -12px rgba(21,94,146,0.18);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{font-family:var(--sans);background:radial-gradient(ellipse 900px 500px at 15% -10%, var(--accent-glow), transparent 60%),radial-gradient(ellipse 700px 500px at 100% 0%, rgba(21,94,146,0.08), transparent 55%),var(--bg);color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased;}
+  a{color:inherit;}
+  .app{max-width:880px;margin:0 auto;padding:28px 20px 80px;}
+  .app-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:28px;}
+  .brand{display:flex;flex-direction:column;gap:4px;}
+  .brand-mark{display:flex;align-items:center;gap:10px;}
+  .brand-glyph{width:30px;height:30px;border-radius:8px;background:linear-gradient(155deg, var(--accent), var(--accent-strong));display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px -4px var(--accent-glow-strong);flex-shrink:0;}
+  .brand-glyph svg{width:16px;height:16px;}
+  .brand-name{font-family:var(--serif-mono);font-size:12.5px;letter-spacing:0.14em;text-transform:uppercase;color:var(--ink-soft);font-weight:600;}
+  .exam-title{font-size:20px;font-weight:700;letter-spacing:-0.01em;max-width:46ch;}
+  .exam-subtitle{font-size:13px;color:var(--ink-soft);}
+  .readout{font-family:var(--serif-mono);text-align:right;flex-shrink:0;}
+  .readout-value{font-size:22px;font-weight:600;color:var(--accent-strong);line-height:1;}
+  .readout-label{font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-faint);margin-top:4px;}
+  .progress-track{height:5px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:26px;}
+  .progress-fill{height:100%;background:linear-gradient(90deg, var(--accent), #3F9BCF);border-radius:99px;transition:width .35s ease;width:0%;}
+  .screen{display:none;}
+  .screen.active{display:block;animation:rise .32s ease both;}
+  @keyframes rise{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+  .card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--line);box-shadow:var(--shadow-card);}
+  .intro-card{padding:30px 30px 28px;margin-bottom:18px;}
+  .intro-eyebrow{font-family:var(--serif-mono);font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:10px;}
+  .intro-card h1{font-size:26px;line-height:1.25;margin:0 0 10px;letter-spacing:-0.01em;}
+  .intro-card p{color:var(--ink-soft);font-size:14.5px;line-height:1.6;margin:0;max-width:62ch;}
+  .intro-stats{display:flex;gap:22px;margin-top:22px;padding-top:20px;border-top:1px dashed var(--line);}
+  .intro-stat b{display:block;font-family:var(--serif-mono);font-size:20px;color:var(--ink);}
+  .intro-stat span{font-size:11.5px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:0.06em;}
+  .option-group{margin-bottom:20px;}
+  .option-group-label{font-size:12px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:10px;display:block;}
+  .pill-row{display:flex;flex-wrap:wrap;gap:8px;}
+  .pill{font-family:var(--sans);font-size:14px;font-weight:500;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink-soft);cursor:pointer;transition:all .15s ease;}
+  .pill:hover{border-color:var(--accent);color:var(--ink);}
+  .pill.selected{background:var(--accent);border-color:var(--accent);color:#fff;}
+
+  #examPills{display:block;}
+  .tema{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:#fff;overflow:hidden;}
+  .tema:last-child{margin-bottom:0;}
+  .tema>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 16px;font-size:14.5px;user-select:none;}
+  .tema>summary::-webkit-details-marker{display:none;}
+  .tema>summary::before{content:'';width:7px;height:7px;border-right:2px solid var(--ink-faint);border-bottom:2px solid var(--ink-faint);transform:rotate(-45deg);transition:transform .15s ease;flex-shrink:0;margin-right:2px;}
+  .tema[open]>summary::before{transform:rotate(45deg);}
+  .tema>summary:hover .tema-name{color:var(--accent-strong);}
+  .tema-num{font-family:var(--serif-mono);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-strong);flex-shrink:0;min-width:62px;}
+  .tema-name{font-weight:600;color:var(--ink);flex:1;}
+  .tema-count{font-size:12px;color:var(--ink-faint);flex-shrink:0;}
+  .tema.has-active{border-color:var(--accent);}
+  .group-row{display:flex;gap:14px;align-items:flex-start;padding:2px 16px 14px 37px;}
+  .group-label{font-family:var(--serif-mono);font-weight:700;font-size:15px;color:var(--accent-strong);width:42px;padding-top:7px;flex-shrink:0;}
+  .group-row .pill{padding:7px 12px;font-size:13px;}
+  .group-body{flex:1;min-width:0;}
+  .group-name{font-size:12.5px;line-height:1.45;color:var(--ink-soft);margin:8px 0 9px;}
+  @media (max-width:600px){.group-row{padding-left:16px;flex-direction:column;gap:6px;}.group-label{padding-top:0;}.group-name{margin-top:0;}.tema-count{display:none;}}
+  .pill small{opacity:.75;font-weight:400;margin-left:2px;}
+  .toggle-row{display:flex;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;width:fit-content;}
+  .toggle-opt{padding:10px 16px;font-size:14px;font-weight:500;cursor:pointer;color:var(--ink-soft);border-right:1px solid var(--line);}
+  .toggle-opt:last-child{border-right:none;}
+  .toggle-opt.selected{background:var(--accent);color:#fff;}
+  .check-row{display:flex;align-items:center;gap:9px;font-size:14px;color:var(--ink-soft);cursor:pointer;user-select:none;}
+  .check-row input{width:16px;height:16px;accent-color:var(--accent);cursor:pointer;}
+  .btn{font-family:var(--sans);font-size:15px;font-weight:600;padding:13px 26px;border-radius:11px;border:none;cursor:pointer;transition:transform .12s ease, box-shadow .12s ease, opacity .12s ease;}
+  .btn:active{transform:translateY(1px);}
+  .btn-primary{background:linear-gradient(155deg, var(--accent), var(--accent-strong));color:#fff;box-shadow:0 10px 24px -10px var(--accent-glow-strong);}
+  .btn-primary:hover{box-shadow:0 14px 28px -10px var(--accent-glow-strong);}
+  .btn-ghost{background:#fff;color:var(--ink);border:1px solid var(--line);}
+  .btn-ghost:hover{border-color:var(--accent);color:var(--accent-strong);}
+  .btn[disabled]{opacity:.45;cursor:not-allowed;}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;}
+  .quiz-card{position:relative;padding:34px 34px 28px;margin-bottom:18px;}
+  .quiz-card::before,.quiz-card::after{content:"";position:absolute;width:18px;height:18px;border:2px solid var(--accent-glow-strong);opacity:.9;}
+  .quiz-card::before{top:10px;left:10px;border-right:none;border-bottom:none;border-radius:4px 0 0 0;}
+  .quiz-card::after{bottom:10px;right:10px;border-left:none;border-top:none;border-radius:0 0 4px 0;}
+  .q-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+  .q-category{font-family:var(--serif-mono);font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-glow);padding:4px 10px;border-radius:999px;font-weight:600;}
+  .flag-btn{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;color:var(--ink-faint);background:none;border:none;cursor:pointer;padding:4px 6px;}
+  .flag-btn svg{width:15px;height:15px;}
+  .flag-btn.flagged{color:var(--amber);}
+  .q-text{font-size:18.5px;line-height:1.5;font-weight:600;letter-spacing:-0.005em;margin-bottom:22px;}
+  .options{display:flex;flex-direction:column;gap:10px;}
+  .option{display:flex;align-items:center;gap:14px;padding:13px 16px;border-radius:11px;border:1.5px solid var(--line);background:#fff;cursor:pointer;text-align:left;font-family:var(--sans);font-size:15px;color:var(--ink);line-height:1.45;transition:border-color .12s ease, background .12s ease;}
+  .option:hover{border-color:var(--accent);background:#F7FAFC;}
+  .option-badge{flex-shrink:0;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:var(--serif-mono);font-size:12.5px;font-weight:600;color:var(--ink-soft);background:#fff;transition:all .12s ease;}
+  .option.selected{border-color:var(--accent);background:var(--accent-glow);}
+  .option.selected .option-badge{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .option.correct{border-color:var(--good-line);background:var(--good-bg);}
+  .option.correct .option-badge{background:var(--good);border-color:var(--good);color:#fff;}
+  .option.incorrect{border-color:var(--bad-line);background:var(--bad-bg);}
+  .option.incorrect .option-badge{background:var(--bad);border-color:var(--bad);color:#fff;}
+  .option.disabled{cursor:default;}
+  .option.dim{opacity:.55;}
+  .feedback-line{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:13.5px;font-weight:500;padding:10px 14px;border-radius:10px;}
+  .feedback-line.good{color:var(--good);background:var(--good-bg);}
+  .feedback-line.bad{color:var(--bad);background:var(--bad-bg);}
+  .explain-box{margin-top:10px;padding:14px 16px;border-radius:10px;background:var(--explain-bg);border:1px solid var(--line);border-left:3px solid var(--accent);font-size:14.5px;line-height:1.62;color:var(--ink);animation:rise .25s ease both;}
+  .explain-label{display:block;font-size:12px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:var(--accent-strong);margin-bottom:5px;}
+  .review-explain{margin-top:8px;padding:9px 12px;border-radius:8px;background:var(--explain-bg);border-left:3px solid var(--accent);font-size:13px;line-height:1.6;color:var(--ink-soft);}
+  .review-explain b{color:var(--accent-strong);font-weight:600;}
+  .quiz-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  .quiz-nav .btn{padding:11px 20px;font-size:14px;}
+  .nav-dots{display:flex;gap:5px;flex-wrap:wrap;max-width:280px;justify-content:center;}
+  .nav-dot{width:7px;height:7px;border-radius:50%;background:var(--line);}
+  .nav-dot.answered{background:var(--accent);}
+  .nav-dot.current{background:var(--accent-strong);transform:scale(1.5);}
+  .nav-dot.flagged{background:var(--amber);}
+  .report-header{padding:34px 34px 26px;margin-bottom:18px;}
+  .report-eyebrow{font-family:var(--serif-mono);font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:6px;}
+  .report-title{font-size:22px;font-weight:700;margin-bottom:22px;}
+  .score-row{display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap;}
+  .score-big{font-family:var(--serif-mono);font-size:56px;font-weight:700;line-height:1;color:var(--accent-strong);}
+  .score-big span{font-size:24px;color:var(--ink-faint);font-weight:500;}
+  .score-detail{display:flex;gap:22px;padding-bottom:6px;}
+  .score-detail div b{display:block;font-family:var(--serif-mono);font-size:19px;}
+  .score-detail div span{font-size:11.5px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.05em;}
+  .sd-good b{color:var(--good);} .sd-bad b{color:var(--bad);} .sd-skip b{color:var(--ink-faint);}
+  .section-card{padding:26px 30px;margin-bottom:18px;}
+  .section-title{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin-bottom:18px;}
+  .breakdown-row{display:flex;align-items:center;gap:14px;margin-bottom:12px;font-size:13.5px;}
+  .breakdown-row:last-child{margin-bottom:0;}
+  .breakdown-label{width:190px;flex-shrink:0;color:var(--ink-soft);}
+  .breakdown-bar-track{flex:1;height:8px;background:var(--line);border-radius:99px;overflow:hidden;}
+  .breakdown-bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg, var(--accent), #3F9BCF);}
+  .breakdown-frac{font-family:var(--serif-mono);width:52px;text-align:right;color:var(--ink-faint);flex-shrink:0;}
+  .review-item{padding:16px 0;border-bottom:1px solid var(--line);}
+  .review-item:last-child{border-bottom:none;}
+  .review-q{font-size:14.5px;font-weight:600;margin-bottom:8px;line-height:1.5;}
+  .review-num{color:var(--ink-faint);font-family:var(--serif-mono);font-weight:500;margin-right:6px;}
+  .review-answers{font-size:13px;line-height:1.7;}
+  .review-answers .wrong{color:var(--bad);} .review-answers .right{color:var(--good);}
+  .empty-note{font-size:14px;color:var(--ink-soft);text-align:center;padding:10px 0;}
+  footer.credits{text-align:center;font-size:11.5px;color:var(--ink-faint);margin-top:34px;line-height:1.6;}
+  @media (max-width:600px){
+    .app{padding:18px 14px 60px;} .quiz-card{padding:24px 18px 22px;} .intro-card{padding:22px 20px;} .score-row{gap:16px;}
+    .breakdown-label{width:128px;font-size:12.5px;} .app-header{flex-direction:column;} .readout{text-align:left;}
+  }
+  :focus-visible{outline:2.5px solid var(--accent);outline-offset:2px;}
+  @media (prefers-reduced-motion: reduce){*{animation-duration:0.001ms !important;transition-duration:0.001ms !important;}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="app-header">
+    <div class="brand">
+      <div class="brand-mark">
+        <div class="brand-glyph">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="18" height="18" rx="3" stroke="white" stroke-width="1.8"/><path d="M8 12h8M12 8v8" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+        <span class="brand-name" id="examBrand">OPE Técnico/a Radiodiagnóstico</span>
+      </div>
+      <div class="exam-title" id="examTitleText">&nbsp;</div>
+      <div class="exam-subtitle" id="examSubtitleText"></div>
+    </div>
+    <div class="readout" id="headerReadout" style="display:none;">
+      <div class="readout-value" id="readoutValue">Q 000/000</div>
+      <div class="readout-label" id="readoutLabel">en curso</div>
+    </div>
+  </div>
+
+  <div class="progress-track" id="progressTrack" style="display:none;">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <!-- SETUP SCREEN -->
+  <section class="screen active" id="screen-setup">
+    <div class="card intro-card" id="examPickerCard" style="display:none;">
+      <span class="option-group-label">Elige capítulo, bloque y test</span>
+      <div class="pill-row" id="examPills"></div>
+    </div>
+
+    <div class="card intro-card">
+      <div class="intro-eyebrow">Cuestionario tipo test · Modo práctica</div>
+      <h1 id="setupTitle">Preparación del examen</h1>
+      <p id="setupSubtitle"></p>
+      <div class="intro-stats">
+        <div class="intro-stat"><b id="statTotal">0</b><span>Preguntas</span></div>
+        <div class="intro-stat"><b id="statCats">0</b><span>Apartados</span></div>
+        <div class="intro-stat"><b id="statOpts">4</b><span>Opciones / pregunta</span></div>
+      </div>
+    </div>
+
+    <div class="card intro-card">
+      <div class="option-group">
+        <span class="option-group-label">Número de preguntas</span>
+        <div class="pill-row" id="countPills"></div>
+      </div>
+
+      <div class="option-group">
+        <span class="option-group-label">Modo</span>
+        <div class="toggle-row" id="modeToggle">
+          <div class="toggle-opt selected" data-mode="study">Estudio · corrige y explica al momento</div>
+          <div class="toggle-opt" data-mode="exam">Examen · corrige y explica al final</div>
+        </div>
+      </div>
+
+      <div class="option-group">
+        <span class="option-group-label">Orden</span>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <label class="check-row"><input type="checkbox" id="shuffleQ" checked> Orden aleatorio de las preguntas</label>
+          <label class="check-row"><input type="checkbox" id="shuffleA" checked> Orden aleatorio de las respuestas (A/B/C/D)</label>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="startBtn">Empezar examen →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUIZ SCREEN -->
+  <section class="screen" id="screen-quiz">
+    <div class="card quiz-card">
+      <div class="q-meta">
+        <span class="q-category" id="qCategory">Categoría</span>
+        <button class="flag-btn" id="flagBtn" title="Marcar para repasar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3v18M5 4h11l-3 4 3 4H5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="flagLabel">Marcar</span>
+        </button>
+      </div>
+      <div class="q-text" id="qText">Pregunta</div>
+      <div class="options" id="qOptions"></div>
+      <div id="feedbackLine"></div>
+    </div>
+
+    <div class="quiz-nav">
+      <button class="btn btn-ghost" id="prevBtn">← Anterior</button>
+      <div class="nav-dots" id="navDots"></div>
+      <button class="btn btn-primary" id="nextBtn">Siguiente →</button>
+    </div>
+  </section>
+
+  <!-- RESULTS SCREEN -->
+  <section class="screen" id="screen-results">
+    <div class="card report-header">
+      <div class="report-eyebrow" id="reportDate">Informe de resultados</div>
+      <div class="report-title" id="reportExamTitle">Resultado</div>
+      <div class="score-row">
+        <div class="score-big" id="scoreBig">0<span>%</span></div>
+        <div class="score-detail">
+          <div class="sd-good"><b id="countGood">0</b><span>Correctas</span></div>
+          <div class="sd-bad"><b id="countBad">0</b><span>Falladas</span></div>
+          <div class="sd-skip"><b id="countSkip">0</b><span>En blanco</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card section-card">
+      <div class="section-title">Resultado por apartado del tema</div>
+      <div id="breakdownList"></div>
+    </div>
+
+    <div class="card section-card">
+      <div class="section-title">Preguntas a repasar</div>
+      <div id="reviewList"></div>
+      <div class="empty-note" id="reviewEmptyNote" style="display:none;">¡Ninguna pregunta fallada o en blanco — resultado perfecto!</div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="reviewMissedBtn">Repasar solo las falladas</button>
+      <button class="btn btn-ghost" id="restartSameBtn">Repetir mismo examen</button>
+      <button class="btn btn-ghost" id="newSetupBtn">Nueva configuración</button>
+    </div>
+  </section>
+
+  <footer class="credits">Fundamentos físicos y equipos (López Moranchel y Maurelos, Síntesis, 2.ª ed.) · Cap. 11: Gestión de la imagen diagnóstica · 8 tests × 25 preguntas (200 preguntas nuevas) · Explicación tras cada respuesta · Respuesta correcta repartida entre A, B, C y D · Longitud de las opciones equilibrada · Estilo de los exámenes TER de Osasunbidea · Normativa española vigente (RD 1029/2022, RD 601/2019) · Sin imágenes · Material de uso personal para la OPE de Técnico/a Especialista en Radiodiagnóstico</footer>
+</div>
+
+<script>
+
+const EXAM_BANK = [{"id": "ffe11-1", "temaNum": 11, "temaLabel": "Cap. 11", "tema": "Gestión de la imagen diagnóstica", "group": "Bloque 11.1 · Sistemas de información, telerradiología, DICOM, HIS, RIS y PACS", "short": "Test 1", "title": "Cap. 11 · Gestión de la imagen · Test 1 de 8", "subtitle": "Fundamentos físicos y equipos (Síntesis) · Cap. 11: 8 tests de 25 preguntas · Sistemas de información sanitaria, redes y bases de datos; Telemedicina y telerradiología; Estándares: HL7, IHE y DICOM; HIS y RIS: gestión del hospital y del servicio de radiología; PACS: adquisición, almacenamiento y visualización; Integración HIS-RIS-PACS, software de gestión y protección de datos · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos y equipos", "questions": [{"id": "ffe11-1-q01", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué tipo de red se usa habitualmente para la transferencia de datos dentro del hospital?", "options": {"A": "La red LAN (local area network)", "B": "La red de telefonía analógica convencional", "C": "La red WAN (wide area network)", "D": "La red MAN (metropolitan area network)"}, "answer": "A", "explanation": "Para conexiones remotas se necesita además una WAN."}, {"id": "ffe11-1-q02", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué nombre recibe cada conexión de un equipo a la red LAN del servicio?", "options": {"A": "Vóxel", "B": "Nodo", "C": "Puerto DICOM", "D": "Píxel"}, "answer": "B", "explanation": "Más nodos exigen mayores anchos de banda."}, {"id": "ffe11-1-q03", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué es una base de datos?", "options": {"A": "Un conjunto de datos de un mismo contexto almacenados sistemáticamente para su uso", "B": "Un monitor de alta resolución empleado para informar los estudios radiológicos", "C": "Un programa que transforma las imágenes analógicas en digitales para el PACS", "D": "Una red de fibra óptica que conecta servidores situados a gran distancia"}, "answer": "A", "explanation": "También se llama banco de datos."}, {"id": "ffe11-1-q04", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué característica deben tener los sistemas de información sanitaria según el libro?", "options": {"A": "Usar una terminología distinta en cada servicio del hospital", "B": "Duplicar las peticiones para evitar la pérdida de información", "C": "Claridad de objetivos: no pedir un dato que no se vaya a utilizar", "D": "Recoger todos los datos posibles por si fueran útiles en el futuro"}, "answer": "C", "explanation": "Además, simplicidad, uniformidad y personal cualificado."}, {"id": "ffe11-1-q05", "category": "Telemedicina y telerradiología", "question": "¿En qué consiste la telerradiología según el libro?", "options": {"A": "La administración de radioterapia guiada por imagen a distancia del acelerador", "B": "La realización de exploraciones radiológicas con el técnico fuera de la sala de control", "C": "El control remoto de la dosis de los trabajadores expuestos mediante dosímetros", "D": "La transmisión electrónica de estudios de imagen para su interpretación o consulta remota"}, "answer": "D", "explanation": "Es posiblemente la aplicación más extendida de la telemedicina."}, {"id": "ffe11-1-q06", "category": "Telemedicina y telerradiología", "question": "¿Qué factor reduce el tiempo de transmisión de las imágenes en telerradiología?", "options": {"A": "Una mayor resolución de los estudios", "B": "Una mayor compresión de los estudios", "C": "Un mayor número de imágenes por estudio", "D": "Un mayor número de bits por píxel"}, "answer": "B", "explanation": "La compresión reduce el tamaño de los archivos."}, {"id": "ffe11-1-q07", "category": "Telemedicina y telerradiología", "question": "¿Qué aplicación de la telemedicina facilita el consejo de un experto remoto?", "options": {"A": "La telecirugía robótica", "B": "La telemonitorización fetal", "C": "La teleasistencia domiciliaria", "D": "La teleconsulta (segunda opinión)"}, "answer": "D", "explanation": "La telepresencia usa videoconferencia en tiempo real."}, {"id": "ffe11-1-q08", "category": "Telemedicina y telerradiología", "question": "¿Qué especialidad lidera las aplicaciones de telemedicina en Europa según el cuadro del libro?", "options": {"A": "La radiología (16 %)", "B": "La dermatología (7 %)", "C": "La patología (8 %)", "D": "La cirugía (6 %)"}, "answer": "A", "explanation": "Le sigue la cardiología (11 %)."}, {"id": "ffe11-1-q09", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Cuál es el desarrollo de las siglas DICOM?", "options": {"A": "Data Interface for Computed Organ Modelling", "B": "Digital Image Compression for Monitors", "C": "Diagnostic Information and Control of Modalities", "D": "Digital Imaging and Communication in Medicine"}, "answer": "D", "explanation": "Es el estándar de imagen médica."}, {"id": "ffe11-1-q10", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué protocolo se utiliza para el intercambio de información entre el RIS y el HIS?", "options": {"A": "El protocolo JPEG", "B": "El protocolo DICOM", "C": "El protocolo HL7", "D": "El protocolo TCP de vídeo"}, "answer": "C", "explanation": "DICOM se emplea para las imágenes."}, {"id": "ffe11-1-q11", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué organismos promovieron el estándar DICOM a mediados de los años ochenta?", "options": {"A": "El ACR y la NEMA", "B": "La ICRP y la ICRU", "C": "La OMS y la OIEA", "D": "El CSN y el ENRESA"}, "answer": "A", "explanation": "American College of Radiology y National Electrical Manufacturers Association."}, {"id": "ffe11-1-q12", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué extensión tienen los archivos DICOM?", "options": {"A": ".dcm", "B": ".pdf", "C": ".jpg", "D": ".hl7"}, "answer": "A", "explanation": "Contienen la imagen y su información asociada."}, {"id": "ffe11-1-q13", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Qué es el HIS?", "options": {"A": "La red de fibra óptica que une los discos de almacenamiento del PACS", "B": "El sistema que almacena y distribuye exclusivamente las imágenes radiológicas", "C": "El sistema informático que gestiona de forma integral la información del hospital", "D": "El protocolo de comunicación entre las modalidades de imagen y el PACS"}, "answer": "C", "explanation": "Es el principal sistema informático del hospital."}, {"id": "ffe11-1-q14", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Qué sistema dirige el flujo de trabajo del servicio de radiología?", "options": {"A": "El LIS", "B": "El RIS", "C": "El DICOM", "D": "El SAN"}, "answer": "B", "explanation": "Es el centro de control del departamento."}, {"id": "ffe11-1-q15", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Cómo accede el paciente al RIS?", "options": {"A": "Mediante el almacenamiento en cintas", "B": "Mediante la firma del informe", "C": "Mediante la estación de trabajo del radiólogo", "D": "Mediante la citación"}, "answer": "D", "explanation": "Se recoge la información clínica necesaria para la prueba."}, {"id": "ffe11-1-q16", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Qué función corresponde al RIS?", "options": {"A": "La conversión de la señal analógica del detector", "B": "La citación y la planificación del uso de las modalidades", "C": "El almacenamiento a largo plazo en cintas magnéticas", "D": "La reconstrucción multiplanar de las imágenes de TC"}, "answer": "B", "explanation": "También gestiona la facturación y la calidad."}, {"id": "ffe11-1-q17", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué tres subsistemas componen un PACS?", "options": {"A": "Citación, facturación y control de la calidad del servicio", "B": "Generación, filtración y colimación del haz de rayos X", "C": "Adquisición, almacenamiento y visualización de imágenes", "D": "Emisión, recepción y amplificación de la señal del detector"}, "answer": "C", "explanation": "Se conectan mediante redes informáticas."}, {"id": "ffe11-1-q18", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué deben cumplir las imágenes para poder utilizarse en el PACS?", "options": {"A": "Tener menos de 256 píxeles", "B": "Estar impresas en película", "C": "Proceder de un único fabricante", "D": "Estar en formato digital"}, "answer": "D", "explanation": "Las modalidades analógicas deben digitalizarse."}, {"id": "ffe11-1-q19", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué resolución de monitor se necesita para informar mamografías según el libro?", "options": {"A": "50 megapíxeles", "B": "5 megapíxeles", "C": "0,5 megapíxeles", "D": "1 megapíxel"}, "answer": "B", "explanation": "Depende del tipo de estudio."}, {"id": "ffe11-1-q20", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué soporte se suele usar para las copias de seguridad a largo plazo del PACS?", "options": {"A": "Discos de estado sólido en la estación del radiólogo", "B": "Películas radiográficas archivadas en sobres", "C": "Memorias USB entregadas a cada paciente", "D": "Cintas magnéticas DLT o LTO en una librería (jukebox)"}, "answer": "D", "explanation": "Su acceso es muy lento."}, {"id": "ffe11-1-q21", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué cuatro componentes de hardware caracterizan una estación de trabajo?", "options": {"A": "Transductor, gel acústico, consola de mandos y monitor Doppler", "B": "Tubo, generador de alta tensión, consola y mesa de exploración", "C": "Ordenador, tarjeta gráfica, monitores y almacenamiento local", "D": "Imán principal, bobinas de gradiente, antena y jaula de Faraday"}, "answer": "C", "explanation": "Accede al RIS y al PACS."}, {"id": "ffe11-1-q22", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué estudio debe estar registrado previamente en el RIS?", "options": {"A": "Solo los estudios de pacientes ingresados", "B": "Cualquier estudio que requiera acceso al PACS", "C": "Únicamente los estudios urgentes nocturnos", "D": "Solo los estudios con contraste intravenoso"}, "answer": "B", "explanation": "El RIS informa al PACS de las citas planificadas."}, {"id": "ffe11-1-q23", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué es un log en un sistema informático sanitario?", "options": {"A": "Un registro de eventos que permite la trazabilidad de los usuarios", "B": "Un tipo de monitor de alta luminosidad para las estaciones del PACS", "C": "Un formato de compresión de imágenes médicas sin pérdida de calidad", "D": "Una red de fibra óptica con una separación máxima de hasta 10 km"}, "answer": "A", "explanation": "Registra quién, qué, cuándo, dónde y por qué."}, {"id": "ffe11-1-q24", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué norma europea regula hoy la protección de datos personales, incluidos los de salud?", "options": {"A": "La Directiva 2013/59/Euratom de protección radiológica", "B": "La Directiva 97/43/Euratom de exposiciones médicas", "C": "El Reglamento (UE) 2016/679 (RGPD)", "D": "El Real Decreto 1976/1999 de calidad en radiodiagnóstico"}, "answer": "C", "explanation": "En España se completa con la LO 3/2018 (LOPDGDD)."}, {"id": "ffe11-1-q25", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué característica del software de gestión permite su conexión con otros sistemas?", "options": {"A": "La interoperabilidad basada en estándares como DICOM y HL7", "B": "La modularidad entre las funciones de cada departamento", "C": "La adaptabilidad a las necesidades propias del centro", "D": "La sencillez de una interfaz amigable e intuitiva"}, "answer": "A", "explanation": "Son estándares internacionales."}]}, {"id": "ffe11-2", "temaNum": 11, "temaLabel": "Cap. 11", "tema": "Gestión de la imagen diagnóstica", "group": "Bloque 11.1 · Sistemas de información, telerradiología, DICOM, HIS, RIS y PACS", "short": "Test 2", "title": "Cap. 11 · Gestión de la imagen · Test 2 de 8", "subtitle": "Fundamentos físicos y equipos (Síntesis) · Cap. 11: 8 tests de 25 preguntas · Sistemas de información sanitaria, redes y bases de datos; Telemedicina y telerradiología; Estándares: HL7, IHE y DICOM; HIS y RIS: gestión del hospital y del servicio de radiología; PACS: adquisición, almacenamiento y visualización; Integración HIS-RIS-PACS, software de gestión y protección de datos · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos y equipos", "questions": [{"id": "ffe11-2-q01", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué tipos de redes se distinguen por su tamaño según el libro?", "options": {"A": "Bus, anillo y malla", "B": "DLT, LTO y SAN", "C": "HIS, RIS y PACS", "D": "LAN, MAN y WAN"}, "answer": "D", "explanation": "Por su forma de interconexión: bus, central, anillo, malla y jerárquica."}, {"id": "ffe11-2-q02", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué velocidad de transmisión de datos cita el libro según el tipo de red?", "options": {"A": "Entre 1 Tb/s y 1 Pb/s", "B": "Entre 1 Mb/s y 1 Gb/s", "C": "Exactamente 56 kb/s", "D": "Entre 1 b/s y 1 kb/s"}, "answer": "B", "explanation": "Depende también del número de conexiones simultáneas."}, {"id": "ffe11-2-q03", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿En qué nivel de almacenamiento se sitúan las exploraciones que se están informando en ese momento?", "options": {"A": "Nivel de acceso indirecto, con estudios de 7-15 días", "B": "Nivel de acceso a largo plazo, con cintas magnéticas", "C": "Nivel de copia de seguridad externa en la nube", "D": "Nivel de acceso inmediato o directo (on-line)"}, "answer": "D", "explanation": "Requieren alta velocidad de transferencia."}, {"id": "ffe11-2-q04", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué estándar de seguridad de datos cita el libro como empleado en EE. UU.?", "options": {"A": "IHE", "B": "HL7", "C": "DICOM", "D": "HIPAA"}, "answer": "D", "explanation": "Asegura la autenticación, autorización y perfiles de usuario."}, {"id": "ffe11-2-q05", "category": "Telemedicina y telerradiología", "question": "¿En qué año se realizó la primera intervención quirúrgica transatlántica por telemedicina?", "options": {"A": "En 2001", "B": "En 2014", "C": "En 1987", "D": "En 1972"}, "answer": "A", "explanation": "Cirujanos en Nueva York operaron a una paciente en Estrasburgo."}, {"id": "ffe11-2-q06", "category": "Telemedicina y telerradiología", "question": "¿Qué permitió el éxito de la operación transatlántica de 2001?", "options": {"A": "Reducir a 150 ms el desfase entre el gesto y la imagen", "B": "Usar por primera vez un robot quirúrgico en la historia", "C": "Realizar la cirugía con anestesia a distancia", "D": "Operar sin ningún tipo de conexión de datos"}, "answer": "A", "explanation": "Los robots quirúrgicos se usaban desde 1997."}, {"id": "ffe11-2-q07", "category": "Telemedicina y telerradiología", "question": "¿Qué aplicación de la telemedicina vigila parámetros fisiológicos a distancia?", "options": {"A": "La telerradiología", "B": "La teleformación", "C": "La teleconsulta", "D": "La telemonitorización"}, "answer": "D", "explanation": "Por ejemplo, la monitorización fetal en embarazos de alto riesgo."}, {"id": "ffe11-2-q08", "category": "Telemedicina y telerradiología", "question": "¿Qué advierte el American College of Radiology sobre la telerradiología?", "options": {"A": "Que debe ser complementaria y garantizar la calidad", "B": "Que debe sustituir por completo al radiólogo presencial", "C": "Que solo es válida para estudios de medicina nuclear", "D": "Que no debe utilizarse nunca en el ámbito hospitalario"}, "answer": "A", "explanation": "Debe mantener al profesional ligado a la comunidad médica."}, {"id": "ffe11-2-q09", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Cuál es el desarrollo de las siglas HL7?", "options": {"A": "Hospital Link 7", "B": "Health Level 7", "C": "Hospital Level 7", "D": "Health Language 7"}, "answer": "B", "explanation": "Organización de estándares sanitarios fundada en 1987."}, {"id": "ffe11-2-q10", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué objetivo tiene la iniciativa IHE?", "options": {"A": "Resolver los conflictos en la implantación de DICOM y HL7", "B": "Diseñar nuevos detectores digitales para radiología", "C": "Sustituir al estándar DICOM por un formato propio", "D": "Fijar los límites de dosis de los trabajadores expuestos"}, "answer": "A", "explanation": "Reúne a médicos, sociedades, proveedores y administraciones."}, {"id": "ffe11-2-q11", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué permite el estándar DICOM entre equipos de distintos fabricantes?", "options": {"A": "Unificar el precio de los equipos de imagen", "B": "Eliminar la necesidad de un sistema PACS", "C": "Transferir imágenes con procedimientos independientes de la marca", "D": "Compartir el mismo tubo de rayos X entre varias modalidades"}, "answer": "C", "explanation": "Define un formato de archivo y un protocolo de red."}, {"id": "ffe11-2-q12", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué debe comprobarse al adquirir un equipo de imagen respecto a DICOM?", "options": {"A": "Que su carcasa lleva el logotipo del estándar DICOM en la parte frontal", "B": "Que no necesita conectarse a la red del hospital", "C": "Que incorpora las licencias de servicios DICOM compatibles con el PACS", "D": "Que solo admite imágenes en formato JPEG"}, "answer": "C", "explanation": "Cualquier modalidad debe comunicarse con el PACS."}, {"id": "ffe11-2-q13", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Puede el RIS ser un subsistema del HIS?", "options": {"A": "Sí, pero solo en laboratorios clínicos", "B": "Sí, o bien un sistema independiente", "C": "No, solo existe en hospitales privados", "D": "No, siempre forma parte del PACS"}, "answer": "B", "explanation": "Gestiona el servicio de radiología."}, {"id": "ffe11-2-q14", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Qué hace el técnico en el RIS una vez realizada la prueba?", "options": {"A": "Informa de que se ha realizado y se envían las imágenes al PACS", "B": "Imprime todas las imágenes en película y se las entrega al paciente", "C": "Borra la cita de la agenda para liberar el equipo para otro paciente", "D": "Elabora el informe diagnóstico y lo firma digitalmente en el sistema"}, "answer": "A", "explanation": "Después el radiólogo informa el estudio."}, {"id": "ffe11-2-q15", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Cómo puede elaborar el radiólogo el informe según el libro?", "options": {"A": "Exclusivamente desde la consola del equipo de adquisición", "B": "Escribiéndolo o dictándolo con reconocimiento de voz", "C": "Solo mediante una grabadora analógica de casete", "D": "Solo a mano, en papel autocopiativo por triplicado"}, "answer": "B", "explanation": "Después se integra en la historia clínica electrónica."}, {"id": "ffe11-2-q16", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Qué subsistemas se conectan al HIS según el libro?", "options": {"A": "Solo el PACS del servicio de radiología", "B": "Los dosímetros personales de los trabajadores", "C": "RIS (radiología) y LIS (laboratorio), entre otros", "D": "Únicamente los equipos de imagen sin RIS"}, "answer": "C", "explanation": "El HIS es el principal sistema informático del hospital."}, {"id": "ffe11-2-q17", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué red de fibra óptica conecta varios servidores a un mismo grupo de discos con respaldo?", "options": {"A": "La red WAN de conexión mundial", "B": "La red SAN (storage area network)", "C": "La red de telefonía móvil 4G", "D": "La red LAN del servicio de radiología"}, "answer": "B", "explanation": "Admite dispositivos separados hasta 10 km sin enrutadores."}, {"id": "ffe11-2-q18", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué indica la expresión 512 × 512 × 12 de una imagen de TC?", "options": {"A": "512 detectores por fila, 512 filas y 12 rotaciones", "B": "Un estudio de 512 imágenes de 512 cortes en 12 minutos", "C": "Una matriz de 512 × 512 píxeles codificados con 12 bits", "D": "512 MB de tamaño con una compresión de 12:1"}, "answer": "C", "explanation": "Cada píxel puede tomar 2¹² = 4.096 valores."}, {"id": "ffe11-2-q19", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué ocurre con las necesidades de almacenamiento al aumentar la resolución y la densidad de la imagen?", "options": {"A": "Disminuyen, igual que el coste", "B": "No cambian", "C": "Desaparecen al comprimir", "D": "Aumentan, igual que el coste"}, "answer": "D", "explanation": "El volumen de un PACS se mide en terabytes."}, {"id": "ffe11-2-q20", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué tipo de monitores suelen usar las estaciones de trabajo?", "options": {"A": "De tinta electrónica", "B": "De cristal líquido (LCD)", "C": "De plasma de baja resolución", "D": "De tubo de rayos catódicos"}, "answer": "B", "explanation": "Más luminosidad, menor consumo, peso y tamaño."}, {"id": "ffe11-2-q21", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Para quién está orientado el acceso al PACS mediante navegador web?", "options": {"A": "Para el servicio técnico que repara y calibra los equipos de imagen", "B": "Para los facultativos que solicitaron el estudio y quieren consultarlo", "C": "Para los técnicos que adquieren las imágenes en la sala de exploración", "D": "Para los radiólogos que deben informar los estudios más complejos"}, "answer": "B", "explanation": "Las estaciones de trabajo tienen herramientas más potentes."}, {"id": "ffe11-2-q22", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué notifica el PACS al RIS una vez concluido el estudio?", "options": {"A": "Que el equipo necesita mantenimiento", "B": "Que el paciente ha pagado la prueba", "C": "Que el radiólogo está de vacaciones", "D": "Que el estudio ha sido realizado"}, "answer": "D", "explanation": "Después el radiólogo informa en el RIS."}, {"id": "ffe11-2-q23", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué controles deben incorporar los diseñadores del software según el libro?", "options": {"A": "Ninguno específico, porque el sistema solo funciona en la red interna", "B": "Una única contraseña compartida por todos los trabajadores del servicio", "C": "Usuarios y contraseñas con perfiles según el trabajo de cada persona", "D": "Acceso libre de todo el personal del hospital a todos los módulos"}, "answer": "C", "explanation": "El personal administrativo no accede al módulo clínico."}, {"id": "ffe11-2-q24", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué ley española regula los derechos del paciente en materia de información y documentación clínica?", "options": {"A": "La Ley 15/1980, de creación del CSN", "B": "La Ley 25/1964, sobre energía nuclear", "C": "La Ley 41/2002, de autonomía del paciente", "D": "La Ley 31/1995, de prevención de riesgos laborales"}, "answer": "C", "explanation": "Regula la historia clínica y el consentimiento informado."}, {"id": "ffe11-2-q25", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué aportaba el paso de la película a los sistemas informáticos según el libro?", "options": {"A": "Ahorro de espacio físico, de líquidos de revelado y de tiempo", "B": "Más espacio de archivo físico y más gasto en productos químicos", "C": "Mayor dependencia de los libros contables y de los archivos en papel", "D": "La desaparición de toda necesidad de personal técnico y administrativo"}, "answer": "A", "explanation": "El trabajo con película generaba grandes gastos operativos."}]}, {"id": "ffe11-3", "temaNum": 11, "temaLabel": "Cap. 11", "tema": "Gestión de la imagen diagnóstica", "group": "Bloque 11.1 · Sistemas de información, telerradiología, DICOM, HIS, RIS y PACS", "short": "Test 3", "title": "Cap. 11 · Gestión de la imagen · Test 3 de 8", "subtitle": "Fundamentos físicos y equipos (Síntesis) · Cap. 11: 8 tests de 25 preguntas · Sistemas de información sanitaria, redes y bases de datos; Telemedicina y telerradiología; Estándares: HL7, IHE y DICOM; HIS y RIS: gestión del hospital y del servicio de radiología; PACS: adquisición, almacenamiento y visualización; Integración HIS-RIS-PACS, software de gestión y protección de datos · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos y equipos", "questions": [{"id": "ffe11-3-q01", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué tipo de red se requiere para conexiones remotas y transmisión global de información?", "options": {"A": "La red LAN", "B": "La red MAN", "C": "La red WAN", "D": "La red SAN"}, "answer": "C", "explanation": "La LAN se limita a un área reducida."}, {"id": "ffe11-3-q02", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Cuánto tarda el acceso a las exploraciones del nivel indirecto según el libro?", "options": {"A": "Entre 2 y 3 horas", "B": "Entre 1 y 2 milisegundos", "C": "Entre 5 y 20 segundos", "D": "Entre 1 y 2 días"}, "answer": "C", "explanation": "Son exploraciones activas en los últimos 7-15 días."}, {"id": "ffe11-3-q03", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué ocurre con el ancho de banda necesario al aumentar el número de nodos?", "options": {"A": "No varía", "B": "Disminuye", "C": "Se anula", "D": "Aumenta"}, "answer": "D", "explanation": "Así se mantiene el funcionamiento de la red."}, {"id": "ffe11-3-q04", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿En qué se basa la estructura jerárquica del almacenamiento de imágenes?", "options": {"A": "En la probabilidad de demanda de la imagen", "B": "En el orden alfabético del apellido del paciente", "C": "En el tamaño físico de cada equipo", "D": "En el coste de cada exploración"}, "answer": "A", "explanation": "Las imágenes recientes se consultan más."}, {"id": "ffe11-3-q05", "category": "Telemedicina y telerradiología", "question": "¿Qué es la telemedicina según el libro?", "options": {"A": "La medicina que se practica exclusivamente en el domicilio del paciente", "B": "La formación presencial del personal sanitario en el propio hospital", "C": "La venta de medicamentos y productos sanitarios a través de internet", "D": "Medicina practicada a distancia con medios electrónicos y de telecomunicaciones"}, "answer": "D", "explanation": "Incluye diagnóstico, tratamiento, educación y formación."}, {"id": "ffe11-3-q06", "category": "Telemedicina y telerradiología", "question": "¿Qué aplicación supone la asistencia de un profesional mediante videoconferencia en tiempo real?", "options": {"A": "La telemonitorización", "B": "La teleasistencia", "C": "La telepresencia", "D": "La telerradiología"}, "answer": "C", "explanation": "Es una de las aplicaciones de la telemedicina."}, {"id": "ffe11-3-q07", "category": "Telemedicina y telerradiología", "question": "¿Qué tamaño aproximado tiene un estudio de mamografía digital de 4 imágenes según el cuadro del libro?", "options": {"A": "160 MB", "B": "1-2 MB", "C": "8 MB", "D": "2,5 MB"}, "answer": "A", "explanation": "Cada imagen tiene 4.000 × 5.000 píxeles a 12 bits."}, {"id": "ffe11-3-q08", "category": "Telemedicina y telerradiología", "question": "¿Qué se busca preservar con la seguridad en la transmisión de imágenes?", "options": {"A": "La velocidad máxima sin ningún tipo de cifrado", "B": "La resolución espacial de la imagen original", "C": "El número de bits por píxel de la imagen", "D": "La confidencialidad y la autenticidad de los datos"}, "answer": "D", "explanation": "Es esencial en telerradiología."}, {"id": "ffe11-3-q09", "category": "Estándares: HL7, IHE y DICOM", "question": "¿En qué año se fundó la organización HL7 International?", "options": {"A": "En 1987", "B": "En 1972", "C": "En 2010", "D": "En 1999"}, "answer": "A", "explanation": "Desarrolla estándares para la interoperabilidad sanitaria."}, {"id": "ffe11-3-q10", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué permite el estándar HL7?", "options": {"A": "Medir y registrar la dosis de radiación que recibe el paciente en cada estudio", "B": "Intercambiar información clínica y administrativa entre sistemas de forma automática", "C": "Visualizar imágenes 3D y reconstrucciones multiplanares en las estaciones", "D": "Comprimir las imágenes médicas sin ninguna pérdida de información diagnóstica"}, "answer": "B", "explanation": "Sin intervención directa de una persona."}, {"id": "ffe11-3-q11", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué módulos de información incluye un archivo DICOM?", "options": {"A": "Solo la imagen, sin ningún dato del paciente", "B": "La factura y el seguro del paciente", "C": "Paciente, estudio, serie, equipo e imagen", "D": "El historial dosimétrico del trabajador"}, "answer": "C", "explanation": "Por ejemplo, nombre, ID, fecha, matriz y bits por píxel."}, {"id": "ffe11-3-q12", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué ventaja tiene que un fabricante desarrolle sus productos acordes a IHE?", "options": {"A": "La integración en el entorno sanitario es menos compleja", "B": "El equipo puede trabajar sin ninguna conexión a la red del hospital", "C": "El precio de adquisición del equipo se reduce aproximadamente a la mitad", "D": "El equipo deja de necesitar el estándar DICOM para enviar imágenes"}, "answer": "A", "explanation": "IHE define un modelo óptimo de integración."}, {"id": "ffe11-3-q13", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Qué funciones de gestión de la actividad del servicio realiza el RIS?", "options": {"A": "Turnos, personal y recursos materiales", "B": "Compresión de imágenes JPEG", "C": "Reconstrucción y filtrado de imágenes", "D": "Almacenamiento en cintas DLT"}, "answer": "A", "explanation": "También la evaluación de la calidad."}, {"id": "ffe11-3-q14", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Qué dato registrado en la citación es esencial porque se vinculará al resto de la información?", "options": {"A": "El nombre del técnico de guardia", "B": "La marca del equipo asignado", "C": "La identificación del paciente", "D": "El color de la ropa del paciente"}, "answer": "C", "explanation": "Queda vinculada aunque esté en sistemas diferentes."}, {"id": "ffe11-3-q15", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Con qué se compara la gestión de un hospital en el libro?", "options": {"A": "Con la de una biblioteca pública que no dispone de presupuesto propio", "B": "Con la de cualquier empresa, buscando calidad y costes óptimos", "C": "Con la de un centro educativo de secundaria con alumnado propio", "D": "Con la de un laboratorio de investigación básica sin pacientes"}, "answer": "B", "explanation": "Los datos de pacientes, trabajadores y proveedores son vitales."}, {"id": "ffe11-3-q16", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿A qué se transfieren los datos tomados durante la citación?", "options": {"A": "Al dosímetro personal del técnico que realizará la prueba en la sala", "B": "Al activímetro de medicina nuclear para calcular la dosis del paciente", "C": "Al PACS, para asociar las imágenes que enviarán las modalidades", "D": "A la impresora de películas del servicio para preparar las copias"}, "answer": "C", "explanation": "También los usan los técnicos que realizan la prueba."}, {"id": "ffe11-3-q17", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué tamaño aproximado tiene una radiografía digital (DR) según el cuadro del libro?", "options": {"A": "0,5 MB", "B": "80 MB", "C": "160 MB", "D": "8 MB"}, "answer": "D", "explanation": "Tiene 2.048 × 2.048 píxeles a 12 bits."}, {"id": "ffe11-3-q18", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Por qué una imagen de 2.048 × 2.048 píxeles a 12 bits ocupa unos 8 MB?", "options": {"A": "Porque cada píxel ocupa solo 1 bit de información", "B": "Porque cada píxel se almacena en 2 bytes (16 bits)", "C": "Porque la imagen se guarda cuatro veces en el archivo DICOM", "D": "Porque cada píxel se almacena en 12 bytes independientes"}, "answer": "B", "explanation": "2.048 × 2.048 × 2 bytes ≈ 8,4 MB."}, {"id": "ffe11-3-q19", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué inversión puede suponer un PACS según el libro?", "options": {"A": "Entre 60.000 y 4 millones de euros", "B": "Entre 600 y 4.000 euros en total", "C": "Menos de 100 euros por estación", "D": "Más de 400 millones de euros"}, "answer": "A", "explanation": "Depende de las necesidades del centro."}, {"id": "ffe11-3-q20", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué influyen las características de la tarjeta gráfica de la estación?", "options": {"A": "La dosis de radiación que recibe el paciente durante la exploración", "B": "La velocidad de rotación del tubo de rayos X en el gantry de TC", "C": "La intensidad del campo magnético principal del equipo de RM", "D": "La calidad y rapidez de presentación y manipulación de la imagen"}, "answer": "D", "explanation": "Forma parte del hardware de la estación."}, {"id": "ffe11-3-q21", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Para qué cuentan muchos centros con dos PACS según el libro?", "options": {"A": "Para separar las imágenes de hombres y mujeres", "B": "Para agilizar el uso de la capacidad de almacenamiento", "C": "Para que cada radiólogo tenga su propio sistema", "D": "Para duplicar todas las exploraciones de los pacientes"}, "answer": "B", "explanation": "También se usa el almacenamiento en la nube."}, {"id": "ffe11-3-q22", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué envía el RIS al PACS una vez informado el estudio?", "options": {"A": "Las imágenes en bruto del estudio para su nueva reconstrucción", "B": "Una copia del informe y la notificación de que está realizado", "C": "La factura del estudio para su cobro al seguro del paciente", "D": "Una orden automática para borrar las imágenes del estudio informado"}, "answer": "B", "explanation": "El PACS lo almacena con las imágenes."}, {"id": "ffe11-3-q23", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué herramientas debe permitir el software de visualización?", "options": {"A": "Cálculo de la dosis efectiva y del DLP del paciente", "B": "Cambio de la marca del equipo de adquisición", "C": "Ventana y nivel, mediciones, zoom, filtros y anotaciones", "D": "Ajuste del kVp y de los mAs tras la exposición"}, "answer": "C", "explanation": "También el procesado avanzado (MPR, 3D, fusión)."}, {"id": "ffe11-3-q24", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué característica del software de gestión supone dividir claramente las funciones departamentales?", "options": {"A": "La compresión", "B": "La trazabilidad", "C": "La interoperabilidad", "D": "La modularidad"}, "answer": "D", "explanation": "Por ejemplo, clínica, admisión, gestión financiera e informática."}, {"id": "ffe11-3-q25", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué consecuencia tiene el sistema de perfiles para el personal administrativo según el libro?", "options": {"A": "No puede acceder a ningún módulo del sistema", "B": "Accede al módulo administrativo pero no al clínico", "C": "Puede modificar los informes radiológicos firmados", "D": "Accede a todas las historias clínicas del hospital"}, "answer": "B", "explanation": "Evita el acceso indebido a las historias clínicas."}]}, {"id": "ffe11-4", "temaNum": 11, "temaLabel": "Cap. 11", "tema": "Gestión de la imagen diagnóstica", "group": "Bloque 11.1 · Sistemas de información, telerradiología, DICOM, HIS, RIS y PACS", "short": "Test 4", "title": "Cap. 11 · Gestión de la imagen · Test 4 de 8", "subtitle": "Fundamentos físicos y equipos (Síntesis) · Cap. 11: 8 tests de 25 preguntas · Sistemas de información sanitaria, redes y bases de datos; Telemedicina y telerradiología; Estándares: HL7, IHE y DICOM; HIS y RIS: gestión del hospital y del servicio de radiología; PACS: adquisición, almacenamiento y visualización; Integración HIS-RIS-PACS, software de gestión y protección de datos · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos y equipos", "questions": [{"id": "ffe11-4-q01", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué formas de interconexión de redes recoge el libro?", "options": {"A": "HIS, RIS y PACS según el servicio", "B": "LAN, MAN y WAN según el área que cubren", "C": "DICOM, HL7 e IHE según el estándar", "D": "Bus, central, anillo, malla y jerárquica"}, "answer": "D", "explanation": "Por tamaño se clasifican en LAN, MAN y WAN."}, {"id": "ffe11-4-q02", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué se denominan clientes en una red LAN?", "options": {"A": "Los radiólogos que informan los estudios a distancia desde casa", "B": "Los equipos conectados entre los que se transfieren datos", "C": "Los proveedores externos de material y suministros del hospital", "D": "Los pacientes citados para una prueba en el servicio de radiología"}, "answer": "B", "explanation": "La red da soporte a la transmisión y control de datos."}, {"id": "ffe11-4-q03", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué rapidez de acceso tiene el nivel de almacenamiento a largo plazo?", "options": {"A": "Es inmediato, del orden de pocos milisegundos", "B": "Tarda siempre exactamente 5 segundos en cargar", "C": "Es lento y puede demorarse varios minutos", "D": "Es más rápido que el del nivel de acceso directo"}, "answer": "C", "explanation": "Se usa para estudios antiguos."}, {"id": "ffe11-4-q04", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué sistemas proporcionan el soporte informático a las actividades del servicio de radiología?", "options": {"A": "LAN, MAN y WAN", "B": "DLT, LTO y SAN", "C": "LCD, CRT y TFT", "D": "HIS, RIS y PACS"}, "answer": "D", "explanation": "Desde la citación hasta el informe."}, {"id": "ffe11-4-q05", "category": "Telemedicina y telerradiología", "question": "¿Qué aplicación de la telemedicina presta cuidados a colectivos sensibles en su vida diaria?", "options": {"A": "La telecirugía", "B": "La teleasistencia", "C": "La teleconsulta", "D": "La telerradiología"}, "answer": "B", "explanation": "Incluye telealarmas de inundación, gas, etc."}, {"id": "ffe11-4-q06", "category": "Telemedicina y telerradiología", "question": "¿Qué factores esenciales se citan para la telerradiología?", "options": {"A": "El tamaño del gantry de TC y del túnel del imán de RM", "B": "El kVp, los mAs y la distancia foco-imagen de cada exploración", "C": "El tipo de película radiográfica y la procesadora automática", "D": "La velocidad de las líneas, la compresión y la seguridad"}, "answer": "D", "explanation": "Las imágenes médicas tienen un gran tamaño."}, {"id": "ffe11-4-q07", "category": "Telemedicina y telerradiología", "question": "¿Qué distancia separaba a los cirujanos del robot en la operación transatlántica de 2001?", "options": {"A": "Unos 70 km", "B": "Más de 7.000 km", "C": "Unos 700 m", "D": "Unos 70.000 km"}, "answer": "B", "explanation": "Desde Nueva York hasta Estrasburgo."}, {"id": "ffe11-4-q08", "category": "Telemedicina y telerradiología", "question": "¿Qué tamaño tiene un estudio de medicina nuclear según el cuadro del libro?", "options": {"A": "160 MB", "B": "1-2 MB", "C": "8 MB", "D": "80 MB"}, "answer": "B", "explanation": "Imágenes de 128 × 128 píxeles a 12 bits."}, {"id": "ffe11-4-q09", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Cómo describe el glosario del libro el estándar DICOM?", "options": {"A": "Una red de fibra óptica que conecta los servidores de almacenamiento del PACS", "B": "Un protocolo de intercambio de datos clínicos entre laboratorios de análisis", "C": "Un sistema de gestión económica y administrativa de los hospitales públicos", "D": "Un estándar para manejar, visualizar, almacenar, imprimir y transmitir imágenes médicas"}, "answer": "D", "explanation": "Incluye un formato de archivo y un protocolo de red."}, {"id": "ffe11-4-q10", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué tres estándares han contribuido más a la e-salud en imagen según el libro?", "options": {"A": "HL7, IHE y DICOM", "B": "JPEG, PNG y TIFF", "C": "HIS, RIS y PACS", "D": "LAN, MAN y WAN"}, "answer": "A", "explanation": "E-salud une tecnologías de la información y medicina."}, {"id": "ffe11-4-q11", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué se entiende por estandarización según el glosario del libro?", "options": {"A": "Comprimir las imágenes médicas hasta el tamaño mínimo posible en el PACS", "B": "Establecer disposiciones para usos comunes y repetidos con un orden óptimo", "C": "Eliminar todos los datos personales de los estudios antes de transmitirlos", "D": "Aumentar el número de bits por píxel de todas las imágenes del servicio"}, "answer": "B", "explanation": "Evita el estancamiento de la información."}, {"id": "ffe11-4-q12", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué información del equipo incluye el módulo correspondiente de un archivo DICOM?", "options": {"A": "La factura del estudio realizado", "B": "La marca del equipo y el centro", "C": "El horario del técnico", "D": "El peso del paciente y su altura"}, "answer": "B", "explanation": "Junto a los módulos de paciente, estudio, serie e imagen."}, {"id": "ffe11-4-q13", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Qué funciones económicas realiza el RIS?", "options": {"A": "La facturación y el análisis de costes de los exámenes", "B": "El pago mensual de las nóminas del personal del hospital", "C": "El cálculo del presupuesto anual completo del hospital", "D": "La compra y renovación de los equipos de imagen del servicio"}, "answer": "A", "explanation": "También ordena los datos de explotación."}, {"id": "ffe11-4-q14", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Qué ocurre con el informe una vez elaborado por el radiólogo?", "options": {"A": "Se imprime en papel y se entrega solo al técnico que hizo la prueba", "B": "Se almacena solo en la consola del equipo de adquisición de la sala", "C": "Se borra automáticamente tras ser leído por el médico peticionario", "D": "Se integra en la historia clínica electrónica del paciente"}, "answer": "D", "explanation": "Queda a disposición de los médicos autorizados."}, {"id": "ffe11-4-q15", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Qué principal función tiene el HIS según el libro?", "options": {"A": "Mantener accesible la información de los servicios del hospital", "B": "Comprimir las imágenes de los estudios antes de enviarlas al PACS", "C": "Controlar el campo magnético y los gradientes de la sala de RM", "D": "Adquirir directamente las imágenes de rayos X de los pacientes ingresados"}, "answer": "A", "explanation": "Es el sistema de gestión integral."}, {"id": "ffe11-4-q16", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Qué subsistema del HIS gestiona el laboratorio?", "options": {"A": "El LIS", "B": "El RIS", "C": "El SAN", "D": "El PACS"}, "answer": "A", "explanation": "El RIS gestiona radiología."}, {"id": "ffe11-4-q17", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué tamaño aproximado tiene una radiografía computarizada (CR) según el cuadro del libro?", "options": {"A": "0,8 MB", "B": "160 MB", "C": "8 MB", "D": "1-2 MB"}, "answer": "C", "explanation": "Como la DR, 2.048 × 2.048 píxeles a 12 bits."}, {"id": "ffe11-4-q18", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué tres parámetros definen la calidad de una imagen digital según el libro?", "options": {"A": "Pitch, grosor de corte e índice de dosis de la TC", "B": "kVp, mAs y tiempo de exposición de la exploración", "C": "Resolución espacial, densidad y relación señal-ruido", "D": "Brillo, contraste y saturación del monitor de diagnóstico"}, "answer": "C", "explanation": "La densidad es el número de valores posibles por píxel."}, {"id": "ffe11-4-q19", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué ocurre si la modalidad es analógica?", "options": {"A": "Sus imágenes se envían al PACS directamente, sin ningún cambio", "B": "No puede generar ninguna imagen útil para el diagnóstico del paciente", "C": "Se conecta directamente a la impresora de película del servicio", "D": "Sus imágenes deben digitalizarse para usarlas en el PACS"}, "answer": "D", "explanation": "El PACS solo trabaja con imágenes digitales."}, {"id": "ffe11-4-q20", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué técnicas se emplean habitualmente para reducir las necesidades de almacenamiento?", "options": {"A": "El aumento de la matriz", "B": "El aumento de bits por píxel", "C": "La compresión de imágenes", "D": "La duplicación de copias"}, "answer": "C", "explanation": "El volumen del PACS se mide en terabytes."}, {"id": "ffe11-4-q21", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué ofrece el almacenamiento en la nube (cloud computing)?", "options": {"A": "Un monitor de diagnóstico de 5 megapíxeles para informar mamografías", "B": "Una impresora de película en red compartida por todas las salas del servicio", "C": "Servicios de almacenamiento y recursos informáticos radicados en la red", "D": "Un disco físico instalado dentro del ordenador del equipo de TC del servicio"}, "answer": "C", "explanation": "Es una tendencia actual junto con las redes SAN."}, {"id": "ffe11-4-q22", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué aporta internet a la distribución de las imágenes del PACS?", "options": {"A": "Acceso remoto a estudios e informes con las autorizaciones pertinentes", "B": "La reconstrucción 3D automática de todas las imágenes almacenadas en el PACS", "C": "Acceso libre y anónimo de cualquier persona a los estudios de los pacientes", "D": "La eliminación de la necesidad de un RIS en el servicio de radiología"}, "answer": "A", "explanation": "Sin instalar programas especializados."}, {"id": "ffe11-4-q23", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué característica del software permite incorporar avisos o alertas?", "options": {"A": "La adaptabilidad al centro", "B": "La modularidad del sistema", "C": "La interoperabilidad con estándares", "D": "Las utilidades de mejora"}, "answer": "D", "explanation": "Generan correcciones en los procedimientos."}, {"id": "ffe11-4-q24", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Por qué deben extremarse las garantías cuando los datos se refieren a la salud?", "options": {"A": "Porque solo pueden almacenarse en película y en papel, nunca en digital", "B": "Porque se transmiten mucho más despacio por la red informática del hospital", "C": "Porque son un elemento intrínseco y primordial de la vida de la persona", "D": "Porque ocupan mucho más espacio que el resto de los datos administrativos"}, "answer": "C", "explanation": "Son una categoría especial de datos personales."}, {"id": "ffe11-4-q25", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué ley orgánica española completa el RGPD en materia de protección de datos?", "options": {"A": "La LO 3/2018 (LOPDGDD)", "B": "La Ley 14/1986, General de Sanidad", "C": "La Ley 33/2011, General de Salud Pública", "D": "La LO 15/1999, ya derogada"}, "answer": "A", "explanation": "Protección de datos personales y garantía de los derechos digitales."}]}, {"id": "ffe11-5", "temaNum": 11, "temaLabel": "Cap. 11", "tema": "Gestión de la imagen diagnóstica", "group": "Bloque 11.1 · Sistemas de información, telerradiología, DICOM, HIS, RIS y PACS", "short": "Test 5", "title": "Cap. 11 · Gestión de la imagen · Test 5 de 8", "subtitle": "Fundamentos físicos y equipos (Síntesis) · Cap. 11: 8 tests de 25 preguntas · Sistemas de información sanitaria, redes y bases de datos; Telemedicina y telerradiología; Estándares: HL7, IHE y DICOM; HIS y RIS: gestión del hospital y del servicio de radiología; PACS: adquisición, almacenamiento y visualización; Integración HIS-RIS-PACS, software de gestión y protección de datos · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos y equipos", "questions": [{"id": "ffe11-5-q01", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué se entiende por sistema de información sanitaria?", "options": {"A": "La red eléctrica y de climatización que alimenta los equipos y salas del hospital", "B": "El conjunto de equipos de imagen de los que dispone un servicio de radiología del hospital", "C": "Procedimientos informáticos para recopilar, procesar, analizar y transmitir la información del hospital", "D": "El archivo físico de películas radiográficas e historias clínicas en papel del hospital"}, "answer": "C", "explanation": "Organizan el funcionamiento óptimo del hospital."}, {"id": "ffe11-5-q02", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué medios forman una red de transmisión de datos?", "options": {"A": "Únicamente ondas de radio de baja frecuencia entre equipos móviles", "B": "Medios físicos y lógicos que dan soporte a la comunicación", "C": "Solo programas informáticos, sin ningún tipo de soporte físico", "D": "Solo cables de cobre, sin ningún programa informático que los gestione"}, "answer": "B", "explanation": "Permiten el intercambio de información."}, {"id": "ffe11-5-q03", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué volumen de adquisiciones del servicio de radiología supone la imagen digital?", "options": {"A": "Alrededor del 10 % del total", "B": "Una parte muy pequeña", "C": "Menos de la mitad del total", "D": "Prácticamente la totalidad"}, "answer": "D", "explanation": "Por ello se necesita una buena infraestructura informática."}, {"id": "ffe11-5-q04", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué característica de los sistemas de información permite optimizar su organización a distintos niveles?", "options": {"A": "La terminología libre", "B": "La ausencia de soporte técnico", "C": "La duplicidad de los datos", "D": "La jerarquización-centralización"}, "answer": "D", "explanation": "Ambas pueden coexistir."}, {"id": "ffe11-5-q05", "category": "Telemedicina y telerradiología", "question": "¿Qué aplicación de la telemedicina es posiblemente la más extendida?", "options": {"A": "La telecirugía", "B": "La telerradiología", "C": "La teleasistencia", "D": "La telepresencia"}, "answer": "B", "explanation": "Se usa para el envío de imágenes diagnósticas."}, {"id": "ffe11-5-q06", "category": "Telemedicina y telerradiología", "question": "¿Qué tamaño tiene un estudio de TC según el cuadro del libro?", "options": {"A": "Más de 5 MB", "B": "Menos de 0,1 MB", "C": "Exactamente 160 MB", "D": "Exactamente 1 MB"}, "answer": "A", "explanation": "Con más de 10 imágenes de 512 × 512 × 12."}, {"id": "ffe11-5-q07", "category": "Telemedicina y telerradiología", "question": "¿Qué segunda especialidad destaca en aplicaciones de telemedicina en Europa?", "options": {"A": "La dermatología (7 %)", "B": "La cardiología (11 %)", "C": "La patología (8 %)", "D": "La cirugía (6 %)"}, "answer": "B", "explanation": "Por detrás de la radiología."}, {"id": "ffe11-5-q08", "category": "Telemedicina y telerradiología", "question": "¿Qué ventaja ofrece la telemedicina según el libro?", "options": {"A": "Ahorra tiempo y dinero y facilita el acceso a zonas distantes", "B": "Aumenta la dosis de radiación de los pacientes", "C": "Elimina la necesidad de cualquier profesional sanitario", "D": "Impide la formación de los profesionales"}, "answer": "A", "explanation": "Optimiza los servicios de atención en salud."}, {"id": "ffe11-5-q09", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué define DICOM además de un formato de fichero?", "options": {"A": "Un protocolo de comunicación de red", "B": "Un sistema de facturación", "C": "Un tipo de monitor de diagnóstico", "D": "Un límite de dosis de radiación"}, "answer": "A", "explanation": "Para intercambiar y almacenar archivos."}, {"id": "ffe11-5-q10", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué estándar utilizan los equipos de diagnóstico y el PACS para intercambiar imágenes?", "options": {"A": "HIPAA", "B": "HL7", "C": "LTO", "D": "DICOM"}, "answer": "D", "explanation": "HL7 se usa entre RIS y HIS."}, {"id": "ffe11-5-q11", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué identifica la iniciativa IHE en el entorno sanitario?", "options": {"A": "Fallos de aislamiento en la jaula de Faraday de las salas de RM", "B": "Problemas de integración en procesos, flujos de trabajo y accesos", "C": "Errores de dosimetría en los trabajadores expuestos de los servicios", "D": "Defectos de fabricación en los tubos de rayos X de las distintas marcas"}, "answer": "B", "explanation": "Es un punto de encuentro entre fabricantes, administraciones y sociedades."}, {"id": "ffe11-5-q12", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué misión tiene HL7 International?", "options": {"A": "Fijar los precios de los servicios sanitarios públicos y privados del país", "B": "Formar y acreditar a los técnicos de radiodiagnóstico de todo el mundo", "C": "Proporcionar estándares globales para lograr una interoperabilidad real", "D": "Fabricar equipos de imagen compatibles entre sí para todos los hospitales"}, "answer": "C", "explanation": "En entornos clínico, asistencial, administrativo y logístico."}, {"id": "ffe11-5-q13", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Qué registro realiza el RIS respecto a los exámenes?", "options": {"A": "La calibración periódica de los equipos de imagen del servicio", "B": "El control de la temperatura y la humedad de las salas", "C": "El registro diagnóstico y el informe de los exámenes", "D": "La lectura mensual de los dosímetros personales del personal"}, "answer": "C", "explanation": "Entre otras funciones de gestión."}, {"id": "ffe11-5-q14", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Quién tiene acceso a la información del paciente y del tipo de prueba en el RIS durante la realización?", "options": {"A": "Solo el servicio técnico del fabricante", "B": "Cualquier persona que pase por el servicio", "C": "Los técnicos que llevan a cabo la prueba", "D": "Nadie hasta que se firme el informe"}, "answer": "C", "explanation": "Los datos de la citación se usan durante la prueba."}, {"id": "ffe11-5-q15", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Qué ocurre con los datos de un paciente al entrar en contacto con el hospital?", "options": {"A": "Se almacenan exclusivamente en papel en el archivo central del hospital", "B": "Se añaden datos de las prestaciones y aumentan en cantidad y complejidad", "C": "Se eliminan los datos administrativos previos para evitar duplicaciones", "D": "Se mantienen siempre idénticos, sin ningún cambio a lo largo del tiempo"}, "answer": "B", "explanation": "Su correcta gestión es vital."}, {"id": "ffe11-5-q16", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Qué figura simplificada recoge el libro sobre las funciones del RIS?", "options": {"A": "Sonda, gel acústico, consola, monitor e impresora térmica", "B": "Recepción, citas, pruebas, informes, transcripción, gestión y PACS", "C": "Imán, gradientes, antenas, jaula de Faraday y consola de mandos", "D": "Tubo, generador, colimador, filtro, rejilla y receptor de imagen"}, "answer": "B", "explanation": "Incluye reconocimiento de voz y software contable."}, {"id": "ffe11-5-q17", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué tamaño aproximado tiene un estudio de RM según el cuadro del libro?", "options": {"A": "Más de 2,5 MB", "B": "Menos de 0,01 MB", "C": "Exactamente 160 MB", "D": "Exactamente 8 MB"}, "answer": "A", "explanation": "Más de 50 imágenes de 256 × 256 × 12."}, {"id": "ffe11-5-q18", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Cuántos valores posibles tiene un píxel codificado con 12 bits?", "options": {"A": "12", "B": "256", "C": "4.096", "D": "1.024"}, "answer": "C", "explanation": "2¹² = 4.096."}, {"id": "ffe11-5-q19", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué distancia máxima pueden tener los dispositivos de una red SAN sin enrutadores?", "options": {"A": "Hasta 10 km", "B": "Hasta 10 m", "C": "Hasta 100 m", "D": "Hasta 1.000 km"}, "answer": "A", "explanation": "Son redes de fibra óptica."}, {"id": "ffe11-5-q20", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Cuánta información pueden almacenar las cintas DLT según el libro?", "options": {"A": "Varios exabytes cada una", "B": "Exactamente 1 Mb", "C": "Unos pocos kilobytes", "D": "Cientos de Gb cada una"}, "answer": "D", "explanation": "Se usan para copias de seguridad."}, {"id": "ffe11-5-q21", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Por qué no se recomiendan las cintas DLT para el acceso directo a las imágenes?", "options": {"A": "Porque no admiten imágenes DICOM", "B": "Porque solo almacenan texto", "C": "Porque su acceso es muy lento", "D": "Porque borran la información al leerla"}, "answer": "C", "explanation": "Son la solución para las copias de seguridad."}, {"id": "ffe11-5-q22", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Cómo se realiza la integración entre HIS, RIS y PACS?", "options": {"A": "Mediante el envío manual de películas", "B": "Mediante llamadas telefónicas entre servicios", "C": "Sin ningún tipo de protocolo común", "D": "Mediante protocolos estandarizados"}, "answer": "D", "explanation": "DICOM para la imagen y HL7 para la información."}, {"id": "ffe11-5-q23", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué funciones de procesado avanzado debe ofrecer el software de imagen?", "options": {"A": "Reconstrucción multiplanar, 3D, sustracción y fusión", "B": "Solo la impresión en papel de las imágenes adquiridas", "C": "El cálculo de la frecuencia de Larmor de cada tejido", "D": "El ajuste del campo magnético del imán principal"}, "answer": "A", "explanation": "También navegación con multicursor."}, {"id": "ffe11-5-q24", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué porcentaje de hospitales consideraba en 1999 el PACS y el RIS necesarios para la supervivencia del servicio?", "options": {"A": "Casi el 30 %", "B": "Apenas el 1 %", "C": "Cerca del 75 %", "D": "El 100 % ya en 1999"}, "answer": "A", "explanation": "Hoy se estima en el 100 %."}, {"id": "ffe11-5-q25", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué se registra en el log del sistema?", "options": {"A": "La temperatura de funcionamiento de los servidores", "B": "La dosis de radiación recibida por cada paciente", "C": "Solo la hora de encendido y apagado de cada equipo", "D": "Quién, qué, cuándo, dónde y por qué ocurre un evento"}, "answer": "D", "explanation": "Permite la trazabilidad de los usuarios."}]}, {"id": "ffe11-6", "temaNum": 11, "temaLabel": "Cap. 11", "tema": "Gestión de la imagen diagnóstica", "group": "Bloque 11.1 · Sistemas de información, telerradiología, DICOM, HIS, RIS y PACS", "short": "Test 6", "title": "Cap. 11 · Gestión de la imagen · Test 6 de 8", "subtitle": "Fundamentos físicos y equipos (Síntesis) · Cap. 11: 8 tests de 25 preguntas · Sistemas de información sanitaria, redes y bases de datos; Telemedicina y telerradiología; Estándares: HL7, IHE y DICOM; HIS y RIS: gestión del hospital y del servicio de radiología; PACS: adquisición, almacenamiento y visualización; Integración HIS-RIS-PACS, software de gestión y protección de datos · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos y equipos", "questions": [{"id": "ffe11-6-q01", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué incluye la red LAN del servicio de radiología?", "options": {"A": "Únicamente los teléfonos y los buscapersonas del personal", "B": "Solo las impresoras y los escáneres del servicio de radiología", "C": "Exclusivamente el servidor central del HIS del hospital", "D": "Todos los equipos de diagnóstico, ordenadores y estaciones"}, "answer": "D", "explanation": "Cada equipo se conecta mediante un nodo."}, {"id": "ffe11-6-q02", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué interés ha generado el aumento del número de imágenes por estudio?", "options": {"A": "Su visualización multidimensional (3D, 4D) y las reconstrucciones", "B": "La eliminación progresiva de los sistemas PACS de los hospitales", "C": "La vuelta al uso de la película radiográfica de doble emulsión", "D": "La reducción del número de modalidades de imagen del servicio"}, "answer": "A", "explanation": "Por el avance tecnológico de los equipos."}, {"id": "ffe11-6-q03", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué exploraciones se sitúan en el nivel de acceso indirecto?", "options": {"A": "Las que aún no se han realizado", "B": "Las que se están informando en ese momento", "C": "Las de hace más de 10 años", "D": "Las activas en los últimos 7-15 días"}, "answer": "D", "explanation": "Se revisan en estaciones de trabajo del hospital."}, {"id": "ffe11-6-q04", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué característica exige evitar la reiteración de peticiones y las duplicaciones?", "options": {"A": "La claridad de los circuitos de información", "B": "La uniformidad en la terminología empleada", "C": "La jerarquización estricta de los datos", "D": "La simplicidad operativa y la agilidad de acceso"}, "answer": "D", "explanation": "La disponibilidad debe ser rápida."}, {"id": "ffe11-6-q05", "category": "Telemedicina y telerradiología", "question": "¿Qué incluye la telemedicina además del diagnóstico y el tratamiento?", "options": {"A": "La fabricación de equipos de imagen", "B": "La venta de seguros médicos", "C": "La educación y la formación médica", "D": "La gestión de residuos radiactivos"}, "answer": "C", "explanation": "Es medicina practicada a distancia."}, {"id": "ffe11-6-q06", "category": "Telemedicina y telerradiología", "question": "¿Qué aplicación de la telemedicina permite el trabajo conjunto de profesionales para la toma de decisiones?", "options": {"A": "El trabajo cooperativo", "B": "La telemonitorización", "C": "La telealarma", "D": "La teleasistencia"}, "answer": "A", "explanation": "Comparten conocimientos, datos e información."}, {"id": "ffe11-6-q07", "category": "Telemedicina y telerradiología", "question": "¿Qué uso de la telerradiología cita el libro en el domicilio de los radiólogos?", "options": {"A": "Estaciones de visionado para informar sin desplazarse al hospital", "B": "Equipos de TC portátiles instalados en su propia vivienda", "C": "Dosímetros de área colocados en su domicilio particular", "D": "Procesadoras de película portátiles para revelar en casa"}, "answer": "A", "explanation": "Cada vez es más frecuente."}, {"id": "ffe11-6-q08", "category": "Telemedicina y telerradiología", "question": "¿Desde cuándo se utilizan robots en cirugía según el libro?", "options": {"A": "Desde 1960", "B": "Desde 1997", "C": "Desde 2010", "D": "Desde 1895"}, "answer": "B", "explanation": "Lo novedoso en 2001 fue el sistema de comunicaciones."}, {"id": "ffe11-6-q09", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué tipo de información puede intercambiarse automáticamente mediante HL7?", "options": {"A": "Las señales de radiofrecuencia recogidas por la antena de RM", "B": "Solo las imágenes de TC, sin ningún dato del paciente asociado", "C": "Los valores de lectura del dosímetro personal del técnico", "D": "La información administrativa y clínica del paciente"}, "answer": "D", "explanation": "Entre sistemas como HIS, RIS o PACS."}, {"id": "ffe11-6-q10", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué datos del estudio incluye el módulo correspondiente de un archivo DICOM?", "options": {"A": "El nombre del fabricante del gel y su número de lote", "B": "La temperatura y la humedad de la sala de exploración", "C": "El número de cuenta bancaria y la tarjeta del paciente", "D": "UID del estudio, fecha, hora, duración y responsable"}, "answer": "D", "explanation": "Cada estudio tiene un identificador único."}, {"id": "ffe11-6-q11", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué datos de la imagen incluye el módulo correspondiente de un archivo DICOM?", "options": {"A": "El número de la seguridad social del técnico", "B": "El nombre del radiólogo de guardia", "C": "Número de imagen, tipo, matriz y bits por píxel", "D": "La dirección postal del hospital"}, "answer": "C", "explanation": "Describe las características de la imagen."}, {"id": "ffe11-6-q12", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué supone la ausencia de estándares para la información sanitaria según el libro?", "options": {"A": "El estancamiento de la información dentro de los servicios", "B": "Una mejora notable de la calidad de la atención al paciente", "C": "Una mayor seguridad y confidencialidad de los datos clínicos", "D": "Una reducción importante del coste de los equipos de imagen"}, "answer": "A", "explanation": "Los estándares permiten el intercambio de información."}, {"id": "ffe11-6-q13", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Qué evaluación realiza el RIS?", "options": {"A": "La evaluación de la dosis de los trabajadores", "B": "La evaluación del blindaje de las salas", "C": "La evaluación de la calidad", "D": "La evaluación del campo magnético"}, "answer": "C", "explanation": "Entre sus funciones de gestión."}, {"id": "ffe11-6-q14", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Qué indica a los técnicos el RIS antes de la prueba?", "options": {"A": "El precio de adquisición del equipo de imagen utilizado", "B": "La información del paciente y el tipo de prueba", "C": "La dosis máxima anual permitida para el técnico de la sala", "D": "El horario de mantenimiento preventivo del PACS del hospital"}, "answer": "B", "explanation": "Procede de los datos de la citación."}, {"id": "ffe11-6-q15", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Qué define el libro como HIS?", "options": {"A": "Un sistema de archivo dedicado en exclusiva a las imágenes radiológicas", "B": "Un monitor de diagnóstico médico de alta resolución y luminosidad", "C": "Un sistema basado en la información médica y administrativa del hospital", "D": "Un protocolo de compresión de vídeo para la transmisión de estudios"}, "answer": "C", "explanation": "Sus funciones se gestionan según los objetivos del hospital."}, {"id": "ffe11-6-q16", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Qué se entiende por modalidad en radiología?", "options": {"A": "El tipo de contrato laboral del personal técnico del servicio", "B": "El formato de impresión de las imágenes en película o papel", "C": "El método con el que se obtienen las imágenes, como TC o RM", "D": "El nivel de acceso al almacenamiento jerárquico del PACS"}, "answer": "C", "explanation": "Ultrasonido, rayos X, RM, TC, mamografía o medicina nuclear."}, {"id": "ffe11-6-q17", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿De qué depende la relación señal-ruido de la imagen digital según el libro?", "options": {"A": "De los factores técnicos e inherentes a la prueba", "B": "Del tamaño en pulgadas del monitor de la estación de trabajo", "C": "Del número de usuarios conectados simultáneamente al PACS", "D": "Del color y el material de la carcasa del equipo de imagen"}, "answer": "A", "explanation": "Es uno de los tres parámetros de calidad."}, {"id": "ffe11-6-q18", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué indica la densidad de una imagen digital según el libro?", "options": {"A": "El peso en gramos que ocupa el archivo de imagen en el disco", "B": "El número de valores posibles para representar un píxel", "C": "La cantidad de contraste administrada al paciente en el estudio", "D": "El número de pacientes atendidos al día en cada modalidad"}, "answer": "B", "explanation": "Se relaciona con los bits por píxel."}, {"id": "ffe11-6-q19", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué ventaja tienen las herramientas de las estaciones de trabajo frente al acceso web?", "options": {"A": "Son mucho más lentas", "B": "Son mucho más potentes", "C": "No permiten ver imágenes", "D": "Son idénticas"}, "answer": "B", "explanation": "Por eso las usan los radiólogos para informar."}, {"id": "ffe11-6-q20", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué requisitos debe cumplir el sistema de almacenamiento del PACS?", "options": {"A": "Acceso libre sin contraseña", "B": "Seguridad, rapidez y estabilidad", "C": "Bajo coste y nula capacidad", "D": "Almacenamiento exclusivo en película"}, "answer": "B", "explanation": "Gestiona grandes volúmenes de información."}, {"id": "ffe11-6-q21", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué se usa para guardar estudios en la propia estación de trabajo cuando es necesario?", "options": {"A": "La impresora láser de película del servicio", "B": "El servidor central del HIS del hospital", "C": "Los dispositivos de almacenamiento local", "D": "Las cintas DLT de la librería o jukebox"}, "answer": "C", "explanation": "Forman parte del hardware de la estación."}, {"id": "ffe11-6-q22", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué protocolo facilita la interoperabilidad entre dispositivos independientemente del fabricante, según el libro?", "options": {"A": "HTML, junto con CSS para la imagen", "B": "HL7, junto con DICOM para la imagen", "C": "JPEG, junto con PNG para el texto", "D": "SMTP, junto con FTP para la imagen"}, "answer": "B", "explanation": "Ambos son estándares de integración."}, {"id": "ffe11-6-q23", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué diferencia hay entre software y hardware?", "options": {"A": "El software es el monitor y el hardware el programa que se ejecuta", "B": "Son dos términos sinónimos en la informática sanitaria actual", "C": "El hardware es el informe médico y el software la imagen diagnóstica", "D": "El software es el equipo lógico y el hardware el soporte físico"}, "answer": "D", "explanation": "Pantallas, tarjetas gráficas e impresoras son hardware."}, {"id": "ffe11-6-q24", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué seguridad del software se basa en la legislación vigente según el libro?", "options": {"A": "El acceso libre a todos los módulos para todos los profesionales", "B": "La identificación de usuarios mediante claves encriptadas", "C": "La ausencia de registros de actividad para no ralentizar el sistema", "D": "El uso de contraseñas compartidas y conocidas por todo el servicio"}, "answer": "B", "explanation": "Junto con los controles de acceso por perfiles."}, {"id": "ffe11-6-q25", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué debe hacer cualquier persona que acceda a los datos clínicos del paciente?", "options": {"A": "Guardar secreto y acceder solo cuando lo requiera su trabajo", "B": "Difundirlos con fines docentes sin necesidad de anonimizarlos", "C": "Copiarlos en su dispositivo personal para consultarlos desde casa", "D": "Compartirlos con otros pacientes si estos lo solicitan por escrito"}, "answer": "A", "explanation": "El deber de confidencialidad se mantiene siempre."}]}, {"id": "ffe11-7", "temaNum": 11, "temaLabel": "Cap. 11", "tema": "Gestión de la imagen diagnóstica", "group": "Bloque 11.1 · Sistemas de información, telerradiología, DICOM, HIS, RIS y PACS", "short": "Test 7", "title": "Cap. 11 · Gestión de la imagen · Test 7 de 8", "subtitle": "Fundamentos físicos y equipos (Síntesis) · Cap. 11: 8 tests de 25 preguntas · Sistemas de información sanitaria, redes y bases de datos; Telemedicina y telerradiología; Estándares: HL7, IHE y DICOM; HIS y RIS: gestión del hospital y del servicio de radiología; PACS: adquisición, almacenamiento y visualización; Integración HIS-RIS-PACS, software de gestión y protección de datos · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos y equipos", "questions": [{"id": "ffe11-7-q01", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué red abarca un área reducida como una casa, un departamento o un edificio?", "options": {"A": "La LAN", "B": "La MAN", "C": "La WAN", "D": "La SAN"}, "answer": "A", "explanation": "Es la red local."}, {"id": "ffe11-7-q02", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿De qué depende la velocidad con la que se comparten los datos en la red?", "options": {"A": "De la temperatura ambiente de la sala donde están los servidores", "B": "Del color y del material de los cables de la red del hospital", "C": "Del número de conexiones, del tipo de red y de su velocidad", "D": "Del tamaño en pulgadas del monitor de cada estación de trabajo"}, "answer": "C", "explanation": "Entre 1 Mb/s y 1 Gb/s según el tipo de red."}, {"id": "ffe11-7-q03", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué sistemas de información sanitaria tienen especial importancia en la gestión de los datos del servicio de radiología?", "options": {"A": "El RIS y el PACS", "B": "El LIS y el HIS", "C": "El LCD y el TFT", "D": "El SAN y el DLT"}, "answer": "A", "explanation": "Junto con el HIS dan soporte a la actividad del servicio."}, {"id": "ffe11-7-q04", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué característica implica conocer el origen, el recorrido y el destino de la información?", "options": {"A": "La jerarquización de los datos", "B": "La centralización del sistema", "C": "La modularidad del software", "D": "La claridad de los circuitos"}, "answer": "D", "explanation": "Es una característica de los sistemas de información."}, {"id": "ffe11-7-q05", "category": "Telemedicina y telerradiología", "question": "¿Qué componente es esencial en telerradiología para transferir las imágenes desde el PACS?", "options": {"A": "Las líneas de comunicación", "B": "Los delantales plomados", "C": "Los colimadores del equipo", "D": "Las bobinas de gradiente"}, "answer": "A", "explanation": "Su velocidad es un factor clave."}, {"id": "ffe11-7-q06", "category": "Telemedicina y telerradiología", "question": "¿Qué aplicación de la telemedicina se desarrolla en prácticamente todas las especialidades según el libro?", "options": {"A": "La telealarma", "B": "La telecirugía", "C": "La teleasistencia", "D": "La telemonitorización fetal"}, "answer": "B", "explanation": "Un ejemplo es la operación transatlántica de 2001."}, {"id": "ffe11-7-q07", "category": "Telemedicina y telerradiología", "question": "¿Qué intervención se realizó en la primera operación transatlántica por telemedicina?", "options": {"A": "Un trasplante cardiaco completo", "B": "Una apendicectomía urgente laparoscópica", "C": "Una extracción de la vesícula biliar", "D": "Una cirugía de cataratas bilateral"}, "answer": "C", "explanation": "Se controló un robot situado en Estrasburgo."}, {"id": "ffe11-7-q08", "category": "Telemedicina y telerradiología", "question": "¿Qué permite la telerradiología a los distintos profesionales?", "options": {"A": "Eliminar la necesidad de que el radiólogo elabore un informe del estudio", "B": "Modificar los parámetros técnicos de la exploración tras la adquisición", "C": "Realizar la exploración radiológica sin que el paciente esté presente", "D": "Acceder a los estudios para interpretarlos o consultarlos a distancia"}, "answer": "D", "explanation": "Facilita el acceso de diferentes profesionales."}, {"id": "ffe11-7-q09", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué datos del paciente incluye el módulo correspondiente de un archivo DICOM?", "options": {"A": "Nombre, ID, fecha de nacimiento y sexo", "B": "Número de cuenta bancaria y tarjeta", "C": "Su grupo sanguíneo y su religión", "D": "Dosis acumulada de toda su vida"}, "answer": "A", "explanation": "Se asocian a cada imagen."}, {"id": "ffe11-7-q10", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué datos de la serie incluye el módulo correspondiente de un archivo DICOM?", "options": {"A": "Nombre del celador que trasladó al paciente", "B": "UID de la serie, número de serie y modo", "C": "Número de colegiado del radiólogo", "D": "Temperatura de la sala y humedad"}, "answer": "B", "explanation": "Cada serie tiene su identificador único."}, {"id": "ffe11-7-q11", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué protocolo se considera uno de los más importantes de la sanidad como marco de intercambio de información electrónica?", "options": {"A": "LCD", "B": "LTO", "C": "HL7", "D": "SAN"}, "answer": "C", "explanation": "Da soporte a la práctica clínica y a la gestión."}, {"id": "ffe11-7-q12", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué ocurre con los equipos que no incorporan el protocolo DICOM?", "options": {"A": "Reducen la dosis del paciente", "B": "No pueden comunicarse con el PACS", "C": "Mejoran la calidad de su imagen", "D": "Se conectan mejor al HIS"}, "answer": "B", "explanation": "Cualquier modalidad debe incorporarlo."}, {"id": "ffe11-7-q13", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Qué ordena el RIS para analizar la eficiencia del servicio?", "options": {"A": "Las películas archivadas", "B": "Los dosímetros caducados", "C": "Las bobinas de RM", "D": "Los datos de explotación"}, "answer": "D", "explanation": "Es una de sus funciones de gestión."}, {"id": "ffe11-7-q14", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Qué se recoge en la citación del paciente?", "options": {"A": "Solo el nombre y los apellidos del paciente, sin ningún otro dato clínico", "B": "La dosis efectiva recibida por el paciente en la exploración anterior", "C": "El nombre y la categoría del técnico que realizará la prueba en la sala", "D": "La información clínica necesaria para determinar la prueba y el resto de datos"}, "answer": "D", "explanation": "Los datos clínicos y administrativos son muy importantes."}, {"id": "ffe11-7-q15", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿A través de qué acceden los médicos al informe y a las imágenes del estudio?", "options": {"A": "De la consola del equipo de adquisición de cada sala", "B": "Del teléfono del servicio, mediante lectura del informe", "C": "De las películas impresas que se guardan en el archivo central", "D": "De los puestos informáticos de la red del centro"}, "answer": "D", "explanation": "Con las autorizaciones correspondientes."}, {"id": "ffe11-7-q16", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Qué gestiona el HIS además de los datos de los pacientes?", "options": {"A": "Solo las imágenes de TC y RM de los pacientes ingresados", "B": "La reconstrucción multiplanar de las imágenes de los estudios", "C": "Los datos de trabajadores, proveedores y otros interlocutores", "D": "Los parámetros técnicos de exposición de todos los equipos"}, "answer": "C", "explanation": "Su correcta gestión es de vital importancia."}, {"id": "ffe11-7-q17", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué tipo de imágenes suelen ser más pesadas según el cuadro del libro?", "options": {"A": "Las de mamografía digital", "B": "Las de medicina nuclear", "C": "Las de resonancia magnética", "D": "Las de TC de cráneo"}, "answer": "A", "explanation": "Unos 160 MB por estudio de 4 imágenes."}, {"id": "ffe11-7-q18", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué magnitud de volumen de información suele manejar un PACS?", "options": {"A": "Megabits", "B": "Terabytes", "C": "Kilobytes", "D": "Bytes"}, "answer": "B", "explanation": "Por el gran número de estudios."}, {"id": "ffe11-7-q19", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué se relaciona con el número de píxeles por pulgada o centímetro?", "options": {"A": "La densidad de la imagen", "B": "La resolución espacial", "C": "La relación señal-ruido", "D": "La compresión"}, "answer": "B", "explanation": "Es uno de los tres parámetros de calidad."}, {"id": "ffe11-7-q20", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué mecanismo usan los PACS para decidir la velocidad de recuperación de cada imagen?", "options": {"A": "El número de bits por píxel con que se codifica cada imagen", "B": "El orden alfabético del apellido del radiólogo que informa el estudio", "C": "La estructura jerárquica según su probabilidad de demanda", "D": "El tamaño en píxeles y en megabytes de cada imagen almacenada"}, "answer": "C", "explanation": "Las recientes se recuperan más rápido."}, {"id": "ffe11-7-q21", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué ventaja tienen los monitores LCD de las estaciones de trabajo?", "options": {"A": "Menor resolución y mayor consumo eléctrico que los de tubo", "B": "Mayor luminosidad y menor consumo, peso y tamaño", "C": "Funcionan sin electricidad gracias a su pantalla pasiva", "D": "Necesitan un revelado químico previo de la imagen"}, "answer": "B", "explanation": "Su resolución se especifica en píxeles."}, {"id": "ffe11-7-q22", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué muestra el cuadro de niveles de maduración del sistema informatizado de radiología?", "options": {"A": "Los límites de dosis de los trabajadores expuestos del servicio", "B": "Los niveles de ruido acústico de cada sala del servicio de radiología", "C": "Los niveles de SAR permitidos en cada secuencia de RM del servicio", "D": "El grado de integración de los distintos sistemas de gestión"}, "answer": "D", "explanation": "Del nivel 1 al nivel 5."}, {"id": "ffe11-7-q23", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué objetivo último debe cumplir el sistema de información hospitalaria según el libro?", "options": {"A": "Que se reduzca progresivamente el número de pacientes que se atienden", "B": "Que el hospital obtenga el mayor beneficio económico posible cada año", "C": "Que la asistencia sea de la mayor calidad y con mejor resultado en salud", "D": "Que los profesionales sanitarios trabajen menos horas en cada jornada"}, "answer": "C", "explanation": "Es el objetivo más importante de la organización."}, {"id": "ffe11-7-q24", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué característica del software implica su ajuste a las necesidades del centro?", "options": {"A": "La trazabilidad", "B": "La interoperabilidad", "C": "La adaptabilidad", "D": "La compresión"}, "answer": "C", "explanation": "Es una de sus características más destacables."}, {"id": "ffe11-7-q25", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué controles de actividad incorporan los sistemas según el libro?", "options": {"A": "El seguimiento de los usuarios (trazabilidad) o log", "B": "El control de la temperatura de los monitores", "C": "La medición de la dosis de los técnicos", "D": "El recuento de los pacientes atendidos por hora"}, "answer": "A", "explanation": "Registran los eventos en un periodo de tiempo."}]}, {"id": "ffe11-8", "temaNum": 11, "temaLabel": "Cap. 11", "tema": "Gestión de la imagen diagnóstica", "group": "Bloque 11.1 · Sistemas de información, telerradiología, DICOM, HIS, RIS y PACS", "short": "Test 8", "title": "Cap. 11 · Gestión de la imagen · Test 8 de 8", "subtitle": "Fundamentos físicos y equipos (Síntesis) · Cap. 11: 8 tests de 25 preguntas · Sistemas de información sanitaria, redes y bases de datos; Telemedicina y telerradiología; Estándares: HL7, IHE y DICOM; HIS y RIS: gestión del hospital y del servicio de radiología; PACS: adquisición, almacenamiento y visualización; Integración HIS-RIS-PACS, software de gestión y protección de datos · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos y equipos", "questions": [{"id": "ffe11-8-q01", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué red abarca una ciudad?", "options": {"A": "La WAN (mundial)", "B": "La SAN (almacenamiento)", "C": "La LAN (local)", "D": "La MAN (metropolitana)"}, "answer": "D", "explanation": "Clasificación según el tamaño."}, {"id": "ffe11-8-q02", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué requiere la característica de personal del sistema de información?", "options": {"A": "Acceso libre al sistema para cualquier persona", "B": "Personal sin formación específica en informática", "C": "Ausencia de soporte técnico para abaratar costes", "D": "Personal cualificado y soporte adecuado y seguro"}, "answer": "D", "explanation": "Es una de las características generales."}, {"id": "ffe11-8-q03", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué ocurre con la frecuencia de consulta de una imagen con el tiempo?", "options": {"A": "Se duplica cada año", "B": "Disminuye rápidamente", "C": "Aumenta progresivamente", "D": "Se mantiene constante"}, "answer": "B", "explanation": "Por eso el almacenamiento es jerárquico."}, {"id": "ffe11-8-q04", "category": "Sistemas de información sanitaria, redes y bases de datos", "question": "¿Qué exige la uniformidad en los sistemas de información sanitaria?", "options": {"A": "Una terminología y codificación comunes", "B": "Que no existan códigos de diagnóstico", "C": "Que cada servicio use sus propios códigos", "D": "Que los datos se guarden solo en papel"}, "answer": "A", "explanation": "Facilita el intercambio de información."}, {"id": "ffe11-8-q05", "category": "Telemedicina y telerradiología", "question": "¿Qué es la e-salud según el libro?", "options": {"A": "Un programa de ejercicio físico online dirigido por profesionales sanitarios", "B": "Un registro informatizado de las dosis de radiación de todos los pacientes", "C": "Un tipo de seguro médico privado que se contrata exclusivamente por internet", "D": "La unión de las tecnologías de la información y la comunicación con la medicina"}, "answer": "D", "explanation": "Los estándares HL7, IHE y DICOM han contribuido a su expansión."}, {"id": "ffe11-8-q06", "category": "Telemedicina y telerradiología", "question": "¿Qué riesgo se asocia a la telerradiología según el ACR?", "options": {"A": "Aumentar la dosis de radiación que reciben los pacientes en cada estudio", "B": "Desligar al profesional de la comunidad médica y de los estándares de calidad", "C": "Dañar los equipos de imagen por la transmisión continua de los estudios", "D": "Impedir el uso del estándar DICOM en la transmisión de las imágenes"}, "answer": "B", "explanation": "Por eso debe ser un servicio complementario."}, {"id": "ffe11-8-q07", "category": "Telemedicina y telerradiología", "question": "¿Qué permiten las telealarmas incluidas en la teleasistencia?", "options": {"A": "Medir la dosis de radiación natural que se recibe en el propio hogar", "B": "Avisar de inundación, presencia, agua o gas en el domicilio", "C": "Realizar radiografías simples a domicilio con equipos portátiles", "D": "Transmitir imágenes de TC desde el domicilio del paciente al hospital"}, "answer": "B", "explanation": "Se dirigen a colectivos como ancianos que viven solos."}, {"id": "ffe11-8-q08", "category": "Telemedicina y telerradiología", "question": "¿Qué aplicación de la telemedicina se usa en el embarazo de alto riesgo según el libro?", "options": {"A": "La telerradiología obstétrica", "B": "La telecirugía fetal", "C": "La telemonitorización fetal", "D": "La teleasistencia materna"}, "answer": "C", "explanation": "Vigila parámetros fisiológicos a distancia."}, {"id": "ffe11-8-q09", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué es el protocolo HL7 según el glosario del libro?", "options": {"A": "Un tipo de red de fibra óptica que conecta servidores de almacenamiento", "B": "Un formato de compresión de imágenes médicas con pérdida controlada de calidad", "C": "Un conjunto de estándares para el intercambio electrónico de información clínica", "D": "Un monitor de alta resolución y luminosidad para informar mamografías"}, "answer": "C", "explanation": "Facilita la interoperabilidad entre sistemas."}, {"id": "ffe11-8-q10", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué ofrece un archivo DICOM además de los módulos de información?", "options": {"A": "El consentimiento informado firmado por el paciente", "B": "Una serie de servicios que se pueden adquirir", "C": "La factura del estudio y la forma de pago", "D": "El tratamiento indicado al paciente tras el estudio"}, "answer": "B", "explanation": "Por ejemplo, almacenamiento, impresión o lista de trabajo."}, {"id": "ffe11-8-q11", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué estándar es el formato usado para el intercambio de imagen en la integración HIS-RIS-PACS?", "options": {"A": "HL7", "B": "HIPAA", "C": "IHE", "D": "DICOM"}, "answer": "D", "explanation": "HL7 se usa para la información médica."}, {"id": "ffe11-8-q12", "category": "Estándares: HL7, IHE y DICOM", "question": "¿Qué identifica de forma única cada estudio y cada serie en DICOM?", "options": {"A": "El UID (identificador único)", "B": "El color de la imagen en la pantalla", "C": "El nombre del técnico de la sala", "D": "El tamaño en megabytes del archivo"}, "answer": "A", "explanation": "Figura en los módulos de estudio y de serie."}, {"id": "ffe11-8-q13", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Qué subsistemas del HIS cita el libro además de los clínicos?", "options": {"A": "Las sondas y los transductores", "B": "El administrativo y los servicios externos", "C": "Los tubos de rayos X y los generadores", "D": "Los imanes y las bobinas de RM"}, "answer": "B", "explanation": "Los profesionales autorizados acceden a cada uno."}, {"id": "ffe11-8-q14", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Qué gestiona el RIS sobre el uso de las modalidades?", "options": {"A": "Su fabricación", "B": "Su calibración dosimétrica", "C": "Su planificación", "D": "Su reparación"}, "answer": "C", "explanation": "Junto con la citación de los pacientes."}, {"id": "ffe11-8-q15", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Qué sistema es el centro de control del servicio de radiología?", "options": {"A": "La red SAN", "B": "El PACS", "C": "El RIS", "D": "El LIS"}, "answer": "C", "explanation": "Dirige el flujo de trabajo."}, {"id": "ffe11-8-q16", "category": "HIS y RIS: gestión del hospital y del servicio de radiología", "question": "¿Qué programa transcribe el dictado del radiólogo?", "options": {"A": "El de dosimetría", "B": "El de compresión de imágenes", "C": "El de facturación", "D": "El de reconocimiento de voz"}, "answer": "D", "explanation": "Forma parte de las funciones del RIS."}, {"id": "ffe11-8-q17", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Cuáles son los procesos básicos que gestiona el PACS?", "options": {"A": "Emisión, recepción y amplificación de la señal del detector", "B": "Citación, facturación y evaluación de la calidad del servicio", "C": "Gestión, almacenamiento y visualización de las imágenes", "D": "Generación, filtración y colimación del haz de rayos X del tubo"}, "answer": "C", "explanation": "Se conecta con las modalidades y con el RIS/HIS."}, {"id": "ffe11-8-q18", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Cómo envían las modalidades los estudios al PACS?", "options": {"A": "Impresos en película", "B": "Sin ningún dato del paciente", "C": "Adecuadamente identificados", "D": "Por correo postal"}, "answer": "C", "explanation": "La identificación procede de la citación del RIS."}, {"id": "ffe11-8-q19", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué permite el almacenamiento del PACS a quien lo solicite?", "options": {"A": "Acceder sin autorización", "B": "Disponer de las imágenes en cualquier momento", "C": "Modificar la imagen original sin registro", "D": "Borrar los estudios de otros pacientes"}, "answer": "B", "explanation": "Es una de las características fundamentales del PACS."}, {"id": "ffe11-8-q20", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué determina la necesidad de monitores de mayor o menor resolución?", "options": {"A": "El color de la carcasa del monitor", "B": "La marca comercial del ordenador", "C": "La edad del radiólogo que informa", "D": "El tipo de estudio que se informa"}, "answer": "D", "explanation": "La mamografía requiere 5 megapíxeles."}, {"id": "ffe11-8-q21", "category": "PACS: adquisición, almacenamiento y visualización", "question": "¿Qué accede a la estación de trabajo para obtener la información del estudio y las imágenes?", "options": {"A": "Al RIS para la información y al PACS para las imágenes", "B": "Solo a la consola del equipo de adquisición", "C": "Al HIS para las imágenes y al PACS para la factura", "D": "Al LIS para la información y al RIS para las imágenes"}, "answer": "A", "explanation": "Está conectada a la red de datos."}, {"id": "ffe11-8-q22", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué ventaja tiene acceder a las imágenes desde un ordenador remoto según el libro?", "options": {"A": "No requiere instalar programas especializados, con autorización", "B": "Elimina la necesidad de disponer de un PACS en el hospital", "C": "Mejora la resolución espacial de la imagen original almacenada", "D": "Permite el acceso a los estudios sin ningún tipo de autorización previa"}, "answer": "A", "explanation": "Internet aporta la tecnología necesaria."}, {"id": "ffe11-8-q23", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué debe permitir el software de imágenes médicas entre dos estaciones de trabajo?", "options": {"A": "Visionar, editar, imprimir, enviar e intercambiar información", "B": "Solo visualizar las imágenes, sin posibilidad de enviarlas a otra estación", "C": "Únicamente imprimir las imágenes en papel o película para el archivo", "D": "Modificar los datos del paciente sin dejar ningún registro de los cambios"}, "answer": "A", "explanation": "Además de las herramientas de visualización."}, {"id": "ffe11-8-q24", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué estadísticas sobre la imagen debe ofrecer el software de visualización?", "options": {"A": "La dosis recibida por el técnico de la sala", "B": "El coste económico de cada estudio realizado", "C": "El número de pacientes atendidos por hora", "D": "Regiones o volúmenes de interés (ROI, VOI)"}, "answer": "D", "explanation": "En niveles de color o paletas."}, {"id": "ffe11-8-q25", "category": "Integración HIS-RIS-PACS, software de gestión y protección de datos", "question": "¿Qué derecho reconoce la normativa de protección de datos al paciente sobre sus datos personales?", "options": {"A": "El acceso, la rectificación y la supresión, entre otros", "B": "Solo el derecho a pagar por obtener una copia de su historia", "C": "El derecho a modificar por sí mismo el informe del radiólogo", "D": "Ningún derecho sobre los datos ya almacenados en el sistema"}, "answer": "A", "explanation": "Derechos recogidos en el RGPD y la LOPDGDD."}]}];
+
+let activeExamIndex = 0;
+let state = null;
+
+function $(sel){ return document.querySelector(sel); }
+function $all(sel){ return Array.from(document.querySelectorAll(sel)); }
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function showScreen(id){
+  $all('.screen').forEach(s=>s.classList.remove('active'));
+  $('#'+id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+
+const openTemas = new Set();
+const STORE_KEY = 'ffe-c11-ultimo-test';
+try{
+  const saved = localStorage.getItem(STORE_KEY);
+  const k = EXAM_BANK.findIndex(e=>e.id===saved);
+  if(k >= 0) activeExamIndex = k;
+}catch(e){}
+openTemas.add(EXAM_BANK[activeExamIndex].temaNum);
+
+function renderPicker(){
+  const wrap = $('#examPills');
+  wrap.innerHTML = '';
+  const temas = [];
+  EXAM_BANK.forEach((ex, i)=>{
+    let t = temas.find(x=>x.num===ex.temaNum);
+    if(!t){ t = {num:ex.temaNum, label:ex.temaLabel, name:ex.tema, groups:[], n:0}; temas.push(t); }
+    let g = t.groups.find(x=>x.key===ex.group);
+    if(!g){ g = {key:ex.group, items:[]}; t.groups.push(g); }
+    g.items.push(i); t.n++;
+  });
+  const active = EXAM_BANK[activeExamIndex];
+  temas.forEach(t=>{
+    const d = document.createElement('details');
+    d.className = 'tema' + (t.num===active.temaNum ? ' has-active' : '');
+    d.open = openTemas.has(t.num);
+    d.addEventListener('toggle', ()=>{ if(d.open) openTemas.add(t.num); else openTemas.delete(t.num); });
+    const s = document.createElement('summary');
+    s.innerHTML = '<span class="tema-num">' + escapeHtml(t.label || ('Tema ' + t.num)) + '</span><span class="tema-name">' + escapeHtml(t.name) + '</span><span class="tema-count">' + t.groups.length + (t.groups.length===1?' bloque · ':' bloques · ') + t.n + ' tests</span>';
+    d.appendChild(s);
+    t.groups.forEach(g=>{
+      const row = document.createElement('div');
+      row.className = 'group-row';
+      const lab = document.createElement('span');
+      lab.className = 'group-label';
+      const gm = /^(?:Bloque\s+)?(\d+(?:\.\d+)?)\s*(?:·\s*(.+))?$/.exec(g.key);
+      lab.textContent = gm ? gm[1] : g.key;
+      row.appendChild(lab);
+      const body = document.createElement('div');
+      body.className = 'group-body';
+      if(gm && gm[2]){
+        const nm = document.createElement('div');
+        nm.className = 'group-name';
+        nm.textContent = gm[2];
+        body.appendChild(nm);
+      }
+      const pills = document.createElement('div');
+      pills.className = 'pill-row';
+      g.items.forEach(i=>{
+        const p = document.createElement('div');
+        p.className = 'pill' + (i===activeExamIndex ? ' selected' : '');
+        p.textContent = EXAM_BANK[i].short;
+        p.title = EXAM_BANK[i].title;
+        p.onclick = ()=>{
+          activeExamIndex = i;
+          try{ localStorage.setItem(STORE_KEY, EXAM_BANK[i].id); }catch(e){}
+          initSetup();
+          const target = document.querySelector('#setupTitle');
+          if(target && target.scrollIntoView) target.closest('.card').scrollIntoView({behavior:'smooth', block:'start'});
+        };
+        pills.appendChild(p);
+      });
+      body.appendChild(pills);
+      row.appendChild(body);
+      d.appendChild(row);
+    });
+    wrap.appendChild(d);
+  });
+}
+
+/* ---------------- Setup screen ---------------- */
+function initSetup(){
+  const examPickerCard = $('#examPickerCard');
+  if(EXAM_BANK.length > 1){
+    examPickerCard.style.display = 'block';
+    renderPicker();
+  } else {
+    examPickerCard.style.display = 'none';
+  }
+
+  const exam = EXAM_BANK[activeExamIndex];
+  $('#examBrand').textContent = exam.brand || 'Técnico/a Radiodiagnóstico';
+  $('#examTitleText').textContent = exam.title;
+  $('#examSubtitleText').textContent = exam.subtitle || '';
+  $('#setupTitle').textContent = exam.title;
+  $('#setupSubtitle').textContent = exam.subtitle || 'Configura tu sesión de práctica antes de empezar.';
+  $('#statTotal').textContent = exam.questions.length;
+  const cats = new Set(exam.questions.map(q=>q.category));
+  $('#statCats').textContent = cats.size;
+  const optCounts = new Set(exam.questions.map(q=>Object.keys(q.options).length));
+  $('#statOpts').textContent = optCounts.size === 1 ? [...optCounts][0] : [...optCounts].sort().join('/');
+
+  const counts = [10, 25, 50, exam.questions.length];
+  const uniqCounts = Array.from(new Set(counts)).filter(n=>n<=exam.questions.length);
+  const pillRow = $('#countPills');
+  pillRow.innerHTML = '';
+  let selectedCount = exam.questions.length;
+  uniqCounts.forEach(n=>{
+    const p = document.createElement('div');
+    p.className = 'pill' + (n===selectedCount ? ' selected':'');
+    p.textContent = (n===exam.questions.length) ? 'Todas (' + n + ')' : n;
+    p.dataset.n = n;
+    p.onclick = ()=>{
+      $all('#countPills .pill').forEach(el=>el.classList.remove('selected'));
+      p.classList.add('selected');
+      pillRow.dataset.selected = n;
+    };
+    pillRow.appendChild(p);
+  });
+  pillRow.dataset.selected = selectedCount;
+
+  $all('.toggle-opt').forEach(t=>{
+    t.onclick = ()=>{
+      $all('.toggle-opt').forEach(x=>x.classList.remove('selected'));
+      t.classList.add('selected');
+      $('#modeToggle').dataset.mode = t.dataset.mode;
+    };
+  });
+  if(!$('#modeToggle').dataset.mode) $('#modeToggle').dataset.mode = 'study';
+
+  $('#startBtn').onclick = ()=>{
+    const n = parseInt(pillRow.dataset.selected, 10);
+    const mode = $('#modeToggle').dataset.mode;
+    const doShuffleQ = $('#shuffleQ').checked;
+    const doShuffleA = $('#shuffleA').checked;
+    startExam(exam, n, mode, doShuffleQ, doShuffleA);
+  };
+}
+
+/* ---------------- Build exam state ---------------- */
+function buildQuestions(exam, n, doShuffleQ, doShuffleA){
+  let pool = exam.questions.slice();
+  if(doShuffleQ) pool = shuffle(pool);
+  pool = pool.slice(0, n);
+
+  return pool.map(q=>{
+    const letters = Object.keys(q.options);
+    let order = letters.slice();
+    if(doShuffleA){
+      order = shuffle(order);
+      const isAnchor = L => /^(todas|ninguna)\b/i.test(q.options[L]);
+      order = order.filter(L=>!isAnchor(L)).concat(order.filter(isAnchor));
+    }
+    const options = order.map((L,i) => ({ letter:L, display:'ABCDEFGH'[i] || L, text:q.options[L] }));
+    return {
+      id:q.id,
+      category:q.category,
+      question:q.question,
+      options: options,
+      correctOriginalLetter: q.answer,
+      explanation: q.explanation || '',
+      selected: null,
+      flagged: false
+    };
+  });
+}
+
+function startExam(exam, n, mode, doShuffleQ, doShuffleA){
+  state = {
+    exam,
+    mode,
+    questions: buildQuestions(exam, n, doShuffleQ, doShuffleA),
+    current: 0
+  };
+  $('#headerReadout').style.display = 'block';
+  $('#progressTrack').style.display = 'block';
+  renderQuestion();
+  showScreen('screen-quiz');
+}
+
+/* ---------------- Quiz screen ---------------- */
+function renderQuestion(){
+  const total = state.questions.length;
+  const idx = state.current;
+  const q = state.questions[idx];
+
+  $('#readoutValue').textContent = 'Q ' + String(idx+1).padStart(3,'0') + '/' + String(total).padStart(3,'0');
+  $('#readoutLabel').textContent = state.mode === 'study' ? 'modo estudio' : 'modo examen';
+  $('#progressFill').style.width = (((idx)/total)*100) + '%';
+
+  $('#qCategory').textContent = q.category;
+  $('#qText').textContent = q.question;
+
+  $('#flagBtn').classList.toggle('flagged', q.flagged);
+  $('#flagLabel').textContent = q.flagged ? 'Marcada' : 'Marcar';
+  $('#flagBtn').onclick = ()=>{ q.flagged = !q.flagged; renderQuestion(); };
+
+  const optWrap = $('#qOptions');
+  optWrap.innerHTML = '';
+  const feedback = $('#feedbackLine');
+  feedback.innerHTML = '';
+
+  const answered = q.selected !== null;
+  const revealNow = state.mode === 'study' && answered;
+
+  q.options.forEach(opt=>{
+    const row = document.createElement('button');
+    row.className = 'option';
+    row.type = 'button';
+
+    const isSelected = q.selected === opt.letter;
+    const isCorrectOpt = opt.letter === q.correctOriginalLetter;
+
+    if(revealNow){
+      row.classList.add('disabled');
+      if(isCorrectOpt) row.classList.add('correct');
+      else if(isSelected && !isCorrectOpt) row.classList.add('incorrect');
+      else row.classList.add('dim');
+    } else if(isSelected){
+      row.classList.add('selected');
+    }
+
+    row.innerHTML = '<span class="option-badge">'+opt.display+'</span><span>'+escapeHtml(opt.text)+'</span>';
+
+    row.onclick = ()=>{
+      if(state.mode === 'study' && q.selected !== null) return;
+      q.selected = opt.letter;
+      renderQuestion();
+    };
+    optWrap.appendChild(row);
+  });
+
+  if(revealNow){
+    const correct = q.selected === q.correctOriginalLetter;
+    let html = '<div class="feedback-line ' + (correct?'good':'bad') + '">' +
+      (correct ? '✓ Correcto.' : '✕ Incorrecto — la respuesta correcta es la ' + q.options.find(o=>o.letter===q.correctOriginalLetter).display + '.') +
+      '</div>';
+    if(q.explanation){
+      html += '<div class="explain-box"><span class="explain-label">Explicación</span>' + escapeHtml(q.explanation) + '</div>';
+    }
+    feedback.innerHTML = html;
+  }
+
+  $('#prevBtn').disabled = idx === 0;
+  $('#prevBtn').onclick = ()=>{ state.current = Math.max(0, idx-1); renderQuestion(); };
+
+  const isLast = idx === total-1;
+  $('#nextBtn').textContent = isLast ? 'Finalizar →' : 'Siguiente →';
+  $('#nextBtn').onclick = ()=>{
+    if(isLast){ finishExam(); }
+    else { state.current = Math.min(total-1, idx+1); renderQuestion(); }
+  };
+
+  renderDots();
+}
+
+function renderDots(){
+  const wrap = $('#navDots');
+  wrap.innerHTML = '';
+  state.questions.forEach((q,i)=>{
+    const d = document.createElement('div');
+    d.className = 'nav-dot' +
+      (i===state.current ? ' current':'') +
+      (q.flagged ? ' flagged': (q.selected!==null ? ' answered':''));
+    d.title = 'Pregunta ' + (i+1);
+    d.style.cursor='pointer';
+    d.onclick = ()=>{ state.current = i; renderQuestion(); };
+    wrap.appendChild(d);
+  });
+}
+
+function escapeHtml(s){
+  const div = document.createElement('div');
+  div.textContent = s;
+  return div.innerHTML;
+}
+
+/* ---------------- Results screen ---------------- */
+function finishExam(){
+  const qs = state.questions;
+  const total = qs.length;
+  let good=0, bad=0, skip=0;
+  const byCat = {};
+
+  qs.forEach(q=>{
+    if(!byCat[q.category]) byCat[q.category] = {good:0,total:0};
+    byCat[q.category].total++;
+    if(q.selected === null) skip++;
+    else if(q.selected === q.correctOriginalLetter){ good++; byCat[q.category].good++; }
+    else bad++;
+  });
+
+  const pct = Math.round((good/total)*100);
+  $('#scoreBig').innerHTML = pct + '<span>%</span>';
+  $('#countGood').textContent = good;
+  $('#countBad').textContent = bad;
+  $('#countSkip').textContent = skip;
+  $('#reportExamTitle').textContent = state.exam.title;
+  $('#reportDate').textContent = 'Informe de resultados · ' + total + ' preguntas · modo ' + (state.mode==='study'?'estudio':'examen');
+
+  const bd = $('#breakdownList');
+  bd.innerHTML = '';
+  Object.keys(byCat).sort((a,b)=>byCat[b].total-byCat[a].total).forEach(cat=>{
+    const c = byCat[cat];
+    const pctCat = Math.round((c.good/c.total)*100);
+    const row = document.createElement('div');
+    row.className = 'breakdown-row';
+    row.innerHTML =
+      '<div class="breakdown-label">'+escapeHtml(cat)+'</div>' +
+      '<div class="breakdown-bar-track"><div class="breakdown-bar-fill" style="width:'+pctCat+'%"></div></div>' +
+      '<div class="breakdown-frac">'+c.good+'/'+c.total+'</div>';
+    bd.appendChild(row);
+  });
+
+  const reviewWrap = $('#reviewList');
+  reviewWrap.innerHTML = '';
+  const missed = qs.filter(q=>q.selected !== q.correctOriginalLetter);
+  $('#reviewEmptyNote').style.display = missed.length ? 'none' : 'block';
+  missed.forEach((q,i)=>{
+    const selOpt = q.selected ? q.options.find(o=>o.letter===q.selected) : null;
+    const yourText = selOpt ? (selOpt.display + '. ' + selOpt.text) : '(sin responder)';
+    const correctOpt = q.options.find(o=>o.letter===q.correctOriginalLetter);
+    const correctText = correctOpt.display + '. ' + correctOpt.text;
+    const item = document.createElement('div');
+    item.className = 'review-item';
+    item.innerHTML =
+      '<div class="review-q"><span class="review-num">'+(i+1)+'.</span>'+escapeHtml(q.question)+'</div>' +
+      '<div class="review-answers">' +
+        '<div class="wrong">Tu respuesta: '+escapeHtml(yourText)+'</div>' +
+        '<div class="right">Correcta: '+escapeHtml(correctText)+'</div>' +
+      '</div>' +
+      (q.explanation ? '<div class="review-explain"><b>Explicación:</b> '+escapeHtml(q.explanation)+'</div>' : '');
+    reviewWrap.appendChild(item);
+  });
+
+  $('#headerReadout').style.display = 'none';
+  $('#progressTrack').style.display = 'none';
+
+  $('#reviewMissedBtn').style.display = missed.length ? 'inline-block' : 'none';
+  $('#reviewMissedBtn').onclick = ()=>{
+    state = {
+      exam: state.exam,
+      mode: 'study',
+      questions: missed.map(q=>({...q, selected:null, flagged:false, options:q.options.slice()})),
+      current: 0
+    };
+    $('#headerReadout').style.display = 'block';
+    $('#progressTrack').style.display = 'block';
+    renderQuestion();
+    showScreen('screen-quiz');
+  };
+
+  $('#restartSameBtn').onclick = ()=>{
+    state.questions.forEach(q=>{ q.selected = null; q.flagged = false; });
+    state.current = 0;
+    $('#headerReadout').style.display = 'block';
+    $('#progressTrack').style.display = 'block';
+    renderQuestion();
+    showScreen('screen-quiz');
+  };
+
+  $('#newSetupBtn').onclick = ()=>{
+    initSetup();
+    showScreen('screen-setup');
+  };
+
+  showScreen('screen-results');
+}
+
+/* ---------------- Init ---------------- */
+initSetup();
+</script>
+</body>
+</html>
