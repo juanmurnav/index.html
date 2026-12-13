@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cap. 3 · Procesado y tratamiento de la imagen en radiología convencional · Tests</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EEF2F5; --bg-grid:#E3E9ED; --surface:#FFFFFF; --ink:#152029; --ink-soft:#5B6B78; --ink-faint:#8C99A4; --line:#DCE3E8;
+    --accent:#155E92; --accent-strong:#0E4B77; --accent-glow:rgba(21,94,146,0.16); --accent-glow-strong:rgba(21,94,146,0.30);
+    --amber:#C4841D; --amber-bg:#FBF1DF; --good:#1C8A5E; --good-bg:#E4F5EC; --good-line:#B7E3CB; --bad:#C33F3F; --bad-bg:#FBEAEA; --bad-line:#F0BFBF;
+    --explain-bg:#F3F7FA; --radius:14px;
+    --serif-mono:'IBM Plex Mono', ui-monospace, monospace; --sans:'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --shadow-card:0 1px 2px rgba(21,32,41,0.04), 0 12px 32px -12px rgba(21,94,146,0.18);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{font-family:var(--sans);background:radial-gradient(ellipse 900px 500px at 15% -10%, var(--accent-glow), transparent 60%),radial-gradient(ellipse 700px 500px at 100% 0%, rgba(21,94,146,0.08), transparent 55%),var(--bg);color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased;}
+  a{color:inherit;}
+  .app{max-width:880px;margin:0 auto;padding:28px 20px 80px;}
+  .app-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:28px;}
+  .brand{display:flex;flex-direction:column;gap:4px;}
+  .brand-mark{display:flex;align-items:center;gap:10px;}
+  .brand-glyph{width:30px;height:30px;border-radius:8px;background:linear-gradient(155deg, var(--accent), var(--accent-strong));display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px -4px var(--accent-glow-strong);flex-shrink:0;}
+  .brand-glyph svg{width:16px;height:16px;}
+  .brand-name{font-family:var(--serif-mono);font-size:12.5px;letter-spacing:0.14em;text-transform:uppercase;color:var(--ink-soft);font-weight:600;}
+  .exam-title{font-size:20px;font-weight:700;letter-spacing:-0.01em;max-width:46ch;}
+  .exam-subtitle{font-size:13px;color:var(--ink-soft);}
+  .readout{font-family:var(--serif-mono);text-align:right;flex-shrink:0;}
+  .readout-value{font-size:22px;font-weight:600;color:var(--accent-strong);line-height:1;}
+  .readout-label{font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-faint);margin-top:4px;}
+  .progress-track{height:5px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:26px;}
+  .progress-fill{height:100%;background:linear-gradient(90deg, var(--accent), #3F9BCF);border-radius:99px;transition:width .35s ease;width:0%;}
+  .screen{display:none;}
+  .screen.active{display:block;animation:rise .32s ease both;}
+  @keyframes rise{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+  .card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--line);box-shadow:var(--shadow-card);}
+  .intro-card{padding:30px 30px 28px;margin-bottom:18px;}
+  .intro-eyebrow{font-family:var(--serif-mono);font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:10px;}
+  .intro-card h1{font-size:26px;line-height:1.25;margin:0 0 10px;letter-spacing:-0.01em;}
+  .intro-card p{color:var(--ink-soft);font-size:14.5px;line-height:1.6;margin:0;max-width:62ch;}
+  .intro-stats{display:flex;gap:22px;margin-top:22px;padding-top:20px;border-top:1px dashed var(--line);}
+  .intro-stat b{display:block;font-family:var(--serif-mono);font-size:20px;color:var(--ink);}
+  .intro-stat span{font-size:11.5px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:0.06em;}
+  .option-group{margin-bottom:20px;}
+  .option-group-label{font-size:12px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:10px;display:block;}
+  .pill-row{display:flex;flex-wrap:wrap;gap:8px;}
+  .pill{font-family:var(--sans);font-size:14px;font-weight:500;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink-soft);cursor:pointer;transition:all .15s ease;}
+  .pill:hover{border-color:var(--accent);color:var(--ink);}
+  .pill.selected{background:var(--accent);border-color:var(--accent);color:#fff;}
+
+  #examPills{display:block;}
+  .tema{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:#fff;overflow:hidden;}
+  .tema:last-child{margin-bottom:0;}
+  .tema>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 16px;font-size:14.5px;user-select:none;}
+  .tema>summary::-webkit-details-marker{display:none;}
+  .tema>summary::before{content:'';width:7px;height:7px;border-right:2px solid var(--ink-faint);border-bottom:2px solid var(--ink-faint);transform:rotate(-45deg);transition:transform .15s ease;flex-shrink:0;margin-right:2px;}
+  .tema[open]>summary::before{transform:rotate(45deg);}
+  .tema>summary:hover .tema-name{color:var(--accent-strong);}
+  .tema-num{font-family:var(--serif-mono);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-strong);flex-shrink:0;min-width:62px;}
+  .tema-name{font-weight:600;color:var(--ink);flex:1;}
+  .tema-count{font-size:12px;color:var(--ink-faint);flex-shrink:0;}
+  .tema.has-active{border-color:var(--accent);}
+  .group-row{display:flex;gap:14px;align-items:flex-start;padding:2px 16px 14px 37px;}
+  .group-label{font-family:var(--serif-mono);font-weight:700;font-size:15px;color:var(--accent-strong);width:42px;padding-top:7px;flex-shrink:0;}
+  .group-row .pill{padding:7px 12px;font-size:13px;}
+  .group-body{flex:1;min-width:0;}
+  .group-name{font-size:12.5px;line-height:1.45;color:var(--ink-soft);margin:8px 0 9px;}
+  @media (max-width:600px){.group-row{padding-left:16px;flex-direction:column;gap:6px;}.group-label{padding-top:0;}.group-name{margin-top:0;}.tema-count{display:none;}}
+  .pill small{opacity:.75;font-weight:400;margin-left:2px;}
+  .toggle-row{display:flex;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;width:fit-content;}
+  .toggle-opt{padding:10px 16px;font-size:14px;font-weight:500;cursor:pointer;color:var(--ink-soft);border-right:1px solid var(--line);}
+  .toggle-opt:last-child{border-right:none;}
+  .toggle-opt.selected{background:var(--accent);color:#fff;}
+  .check-row{display:flex;align-items:center;gap:9px;font-size:14px;color:var(--ink-soft);cursor:pointer;user-select:none;}
+  .check-row input{width:16px;height:16px;accent-color:var(--accent);cursor:pointer;}
+  .btn{font-family:var(--sans);font-size:15px;font-weight:600;padding:13px 26px;border-radius:11px;border:none;cursor:pointer;transition:transform .12s ease, box-shadow .12s ease, opacity .12s ease;}
+  .btn:active{transform:translateY(1px);}
+  .btn-primary{background:linear-gradient(155deg, var(--accent), var(--accent-strong));color:#fff;box-shadow:0 10px 24px -10px var(--accent-glow-strong);}
+  .btn-primary:hover{box-shadow:0 14px 28px -10px var(--accent-glow-strong);}
+  .btn-ghost{background:#fff;color:var(--ink);border:1px solid var(--line);}
+  .btn-ghost:hover{border-color:var(--accent);color:var(--accent-strong);}
+  .btn[disabled]{opacity:.45;cursor:not-allowed;}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;}
+  .quiz-card{position:relative;padding:34px 34px 28px;margin-bottom:18px;}
+  .quiz-card::before,.quiz-card::after{content:"";position:absolute;width:18px;height:18px;border:2px solid var(--accent-glow-strong);opacity:.9;}
+  .quiz-card::before{top:10px;left:10px;border-right:none;border-bottom:none;border-radius:4px 0 0 0;}
+  .quiz-card::after{bottom:10px;right:10px;border-left:none;border-top:none;border-radius:0 0 4px 0;}
+  .q-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+  .q-category{font-family:var(--serif-mono);font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-glow);padding:4px 10px;border-radius:999px;font-weight:600;}
+  .flag-btn{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;color:var(--ink-faint);background:none;border:none;cursor:pointer;padding:4px 6px;}
+  .flag-btn svg{width:15px;height:15px;}
+  .flag-btn.flagged{color:var(--amber);}
+  .q-text{font-size:18.5px;line-height:1.5;font-weight:600;letter-spacing:-0.005em;margin-bottom:22px;}
+  .options{display:flex;flex-direction:column;gap:10px;}
+  .option{display:flex;align-items:center;gap:14px;padding:13px 16px;border-radius:11px;border:1.5px solid var(--line);background:#fff;cursor:pointer;text-align:left;font-family:var(--sans);font-size:15px;color:var(--ink);line-height:1.45;transition:border-color .12s ease, background .12s ease;}
+  .option:hover{border-color:var(--accent);background:#F7FAFC;}
+  .option-badge{flex-shrink:0;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:var(--serif-mono);font-size:12.5px;font-weight:600;color:var(--ink-soft);background:#fff;transition:all .12s ease;}
+  .option.selected{border-color:var(--accent);background:var(--accent-glow);}
+  .option.selected .option-badge{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .option.correct{border-color:var(--good-line);background:var(--good-bg);}
+  .option.correct .option-badge{background:var(--good);border-color:var(--good);color:#fff;}
+  .option.incorrect{border-color:var(--bad-line);background:var(--bad-bg);}
+  .option.incorrect .option-badge{background:var(--bad);border-color:var(--bad);color:#fff;}
+  .option.disabled{cursor:default;}
+  .option.dim{opacity:.55;}
+  .feedback-line{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:13.5px;font-weight:500;padding:10px 14px;border-radius:10px;}
+  .feedback-line.good{color:var(--good);background:var(--good-bg);}
+  .feedback-line.bad{color:var(--bad);background:var(--bad-bg);}
+  .explain-box{margin-top:10px;padding:14px 16px;border-radius:10px;background:var(--explain-bg);border:1px solid var(--line);border-left:3px solid var(--accent);font-size:14.5px;line-height:1.62;color:var(--ink);animation:rise .25s ease both;}
+  .explain-label{display:block;font-size:12px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:var(--accent-strong);margin-bottom:5px;}
+  .review-explain{margin-top:8px;padding:9px 12px;border-radius:8px;background:var(--explain-bg);border-left:3px solid var(--accent);font-size:13px;line-height:1.6;color:var(--ink-soft);}
+  .review-explain b{color:var(--accent-strong);font-weight:600;}
+  .quiz-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  .quiz-nav .btn{padding:11px 20px;font-size:14px;}
+  .nav-dots{display:flex;gap:5px;flex-wrap:wrap;max-width:280px;justify-content:center;}
+  .nav-dot{width:7px;height:7px;border-radius:50%;background:var(--line);}
+  .nav-dot.answered{background:var(--accent);}
+  .nav-dot.current{background:var(--accent-strong);transform:scale(1.5);}
+  .nav-dot.flagged{background:var(--amber);}
+  .report-header{padding:34px 34px 26px;margin-bottom:18px;}
+  .report-eyebrow{font-family:var(--serif-mono);font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:6px;}
+  .report-title{font-size:22px;font-weight:700;margin-bottom:22px;}
+  .score-row{display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap;}
+  .score-big{font-family:var(--serif-mono);font-size:56px;font-weight:700;line-height:1;color:var(--accent-strong);}
+  .score-big span{font-size:24px;color:var(--ink-faint);font-weight:500;}
+  .score-detail{display:flex;gap:22px;padding-bottom:6px;}
+  .score-detail div b{display:block;font-family:var(--serif-mono);font-size:19px;}
+  .score-detail div span{font-size:11.5px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.05em;}
+  .sd-good b{color:var(--good);} .sd-bad b{color:var(--bad);} .sd-skip b{color:var(--ink-faint);}
+  .section-card{padding:26px 30px;margin-bottom:18px;}
+  .section-title{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin-bottom:18px;}
+  .breakdown-row{display:flex;align-items:center;gap:14px;margin-bottom:12px;font-size:13.5px;}
+  .breakdown-row:last-child{margin-bottom:0;}
+  .breakdown-label{width:190px;flex-shrink:0;color:var(--ink-soft);}
+  .breakdown-bar-track{flex:1;height:8px;background:var(--line);border-radius:99px;overflow:hidden;}
+  .breakdown-bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg, var(--accent), #3F9BCF);}
+  .breakdown-frac{font-family:var(--serif-mono);width:52px;text-align:right;color:var(--ink-faint);flex-shrink:0;}
+  .review-item{padding:16px 0;border-bottom:1px solid var(--line);}
+  .review-item:last-child{border-bottom:none;}
+  .review-q{font-size:14.5px;font-weight:600;margin-bottom:8px;line-height:1.5;}
+  .review-num{color:var(--ink-faint);font-family:var(--serif-mono);font-weight:500;margin-right:6px;}
+  .review-answers{font-size:13px;line-height:1.7;}
+  .review-answers .wrong{color:var(--bad);} .review-answers .right{color:var(--good);}
+  .empty-note{font-size:14px;color:var(--ink-soft);text-align:center;padding:10px 0;}
+  footer.credits{text-align:center;font-size:11.5px;color:var(--ink-faint);margin-top:34px;line-height:1.6;}
+  @media (max-width:600px){
+    .app{padding:18px 14px 60px;} .quiz-card{padding:24px 18px 22px;} .intro-card{padding:22px 20px;} .score-row{gap:16px;}
+    .breakdown-label{width:128px;font-size:12.5px;} .app-header{flex-direction:column;} .readout{text-align:left;}
+  }
+  :focus-visible{outline:2.5px solid var(--accent);outline-offset:2px;}
+  @media (prefers-reduced-motion: reduce){*{animation-duration:0.001ms !important;transition-duration:0.001ms !important;}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="app-header">
+    <div class="brand">
+      <div class="brand-mark">
+        <div class="brand-glyph">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="18" height="18" rx="3" stroke="white" stroke-width="1.8"/><path d="M8 12h8M12 8v8" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+        <span class="brand-name" id="examBrand">OPE Técnico/a Radiodiagnóstico · Fundamentos físicos Arán</span>
+      </div>
+      <div class="exam-title" id="examTitleText">&nbsp;</div>
+      <div class="exam-subtitle" id="examSubtitleText"></div>
+    </div>
+    <div class="readout" id="headerReadout" style="display:none;">
+      <div class="readout-value" id="readoutValue">Q 000/000</div>
+      <div class="readout-label" id="readoutLabel">en curso</div>
+    </div>
+  </div>
+
+  <div class="progress-track" id="progressTrack" style="display:none;">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <!-- SETUP SCREEN -->
+  <section class="screen active" id="screen-setup">
+    <div class="card intro-card" id="examPickerCard" style="display:none;">
+      <span class="option-group-label">Elige capítulo, bloque y test</span>
+      <div class="pill-row" id="examPills"></div>
+    </div>
+
+    <div class="card intro-card">
+      <div class="intro-eyebrow">Cuestionario tipo test · Modo práctica</div>
+      <h1 id="setupTitle">Preparación del examen</h1>
+      <p id="setupSubtitle"></p>
+      <div class="intro-stats">
+        <div class="intro-stat"><b id="statTotal">0</b><span>Preguntas</span></div>
+        <div class="intro-stat"><b id="statCats">0</b><span>Apartados</span></div>
+        <div class="intro-stat"><b id="statOpts">4</b><span>Opciones / pregunta</span></div>
+      </div>
+    </div>
+
+    <div class="card intro-card">
+      <div class="option-group">
+        <span class="option-group-label">Número de preguntas</span>
+        <div class="pill-row" id="countPills"></div>
+      </div>
+
+      <div class="option-group">
+        <span class="option-group-label">Modo</span>
+        <div class="toggle-row" id="modeToggle">
+          <div class="toggle-opt selected" data-mode="study">Estudio · corrige y explica al momento</div>
+          <div class="toggle-opt" data-mode="exam">Examen · corrige y explica al final</div>
+        </div>
+      </div>
+
+      <div class="option-group">
+        <span class="option-group-label">Orden</span>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <label class="check-row"><input type="checkbox" id="shuffleQ" checked> Orden aleatorio de las preguntas</label>
+          <label class="check-row"><input type="checkbox" id="shuffleA" checked> Orden aleatorio de las respuestas (A/B/C/D)</label>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="startBtn">Empezar examen →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUIZ SCREEN -->
+  <section class="screen" id="screen-quiz">
+    <div class="card quiz-card">
+      <div class="q-meta">
+        <span class="q-category" id="qCategory">Categoría</span>
+        <button class="flag-btn" id="flagBtn" title="Marcar para repasar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3v18M5 4h11l-3 4 3 4H5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="flagLabel">Marcar</span>
+        </button>
+      </div>
+      <div class="q-text" id="qText">Pregunta</div>
+      <div class="options" id="qOptions"></div>
+      <div id="feedbackLine"></div>
+    </div>
+
+    <div class="quiz-nav">
+      <button class="btn btn-ghost" id="prevBtn">← Anterior</button>
+      <div class="nav-dots" id="navDots"></div>
+      <button class="btn btn-primary" id="nextBtn">Siguiente →</button>
+    </div>
+  </section>
+
+  <!-- RESULTS SCREEN -->
+  <section class="screen" id="screen-results">
+    <div class="card report-header">
+      <div class="report-eyebrow" id="reportDate">Informe de resultados</div>
+      <div class="report-title" id="reportExamTitle">Resultado</div>
+      <div class="score-row">
+        <div class="score-big" id="scoreBig">0<span>%</span></div>
+        <div class="score-detail">
+          <div class="sd-good"><b id="countGood">0</b><span>Correctas</span></div>
+          <div class="sd-bad"><b id="countBad">0</b><span>Falladas</span></div>
+          <div class="sd-skip"><b id="countSkip">0</b><span>En blanco</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card section-card">
+      <div class="section-title">Resultado por apartado del tema</div>
+      <div id="breakdownList"></div>
+    </div>
+
+    <div class="card section-card">
+      <div class="section-title">Preguntas a repasar</div>
+      <div id="reviewList"></div>
+      <div class="empty-note" id="reviewEmptyNote" style="display:none;">¡Ninguna pregunta fallada o en blanco — resultado perfecto!</div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="reviewMissedBtn">Repasar solo las falladas</button>
+      <button class="btn btn-ghost" id="restartSameBtn">Repetir mismo examen</button>
+      <button class="btn btn-ghost" id="newSetupBtn">Nueva configuración</button>
+    </div>
+  </section>
+
+  <footer class="credits">Fundamentos físicos y equipos (Arán) · Cap. 3: Procesado y tratamiento de la imagen en radiología convencional · 8 tests × 25 preguntas (200 preguntas nuevas) · Explicación tras cada respuesta · Respuesta correcta repartida entre A, B, C y D · Estilo de los exámenes TER de Osasunbidea · Normativa española vigente (RD 1029/2022, RD 601/2019) · Sin imágenes · Material de uso personal para la OPE de Técnico/a Especialista en Radiodiagnóstico</footer>
+</div>
+
+<script>
+
+const EXAM_BANK = [{"id": "f03-1", "temaNum": 3, "temaLabel": "Cap. 3", "tema": "Procesado y tratamiento de la imagen en radiología convencional", "group": "Bloque 3.1 · Película, pantallas, chasis, imagen digital, radioscopia y calidad", "short": "Test 1", "title": "Cap. 3 · Procesado y tratamiento de la imagen en radiología convencional · Test 1 de 8", "subtitle": "Arán, Fundamentos físicos y equipos · Cap. 3: 8 tests de 25 preguntas · Película radiográfica, almacenamiento y procesado, Pantallas de refuerzo y chasis, Identificación e imagen digital (CR y DR), Radioscopia, Calidad de imagen y causas de repetición · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos Arán", "questions": [{"id": "f03-1-q01", "category": "Pantallas de refuerzo y chasis", "question": "El recubrimiento interno de plomo de la cara posterior del chasis sirve para:", "options": {"A": "Proteger la película de la luz ambiente", "B": "Aumentar la velocidad de la pantalla", "C": "Reflejar la luz hacia la película", "D": "Absorber la radiación residual"}, "answer": "D", "explanation": "Evita, además, que la radiación retrodispersada vuelva a la película."}, {"id": "f03-1-q02", "category": "Película radiográfica, almacenamiento y procesado", "question": "Según el libro, ¿cuál de estos tamaños de película NO es habitual en radiología convencional?", "options": {"A": "24 × 30 cm", "B": "3 × 4 cm", "C": "18 × 24 cm", "D": "35 × 43 cm"}, "answer": "B", "explanation": "El formato de 3 × 4 cm es para radiografías dentales intraorales."}, {"id": "f03-1-q03", "category": "Identificación e imagen digital (CR y DR)", "question": "Según el libro, en una imagen de 8 bits el valor 0 corresponde al:", "options": {"A": "Gris medio", "B": "Blanco", "C": "Negro", "D": "Fondo transparente"}, "answer": "C", "explanation": "El 255 corresponde al blanco."}, {"id": "f03-1-q04", "category": "Calidad de imagen y causas de repetición", "question": "Un técnico sube el kilovoltaje de 70 a 80 kVp. Para mantener la densidad aproximada, debería ajustar los mAs:", "options": {"A": "Dejándolos igual", "B": "Reduciéndolos a la mitad", "C": "Multiplicándolos por cuatro", "D": "Duplicándolos"}, "answer": "B", "explanation": "70 + 15 % ≈ 80 kVp, que equivale a duplicar los mAs; por eso se reducen a la mitad."}, {"id": "f03-1-q05", "category": "Película radiográfica, almacenamiento y procesado", "question": "Si el tiempo de revelado es excesivo:", "options": {"A": "Se revelan también cristales no expuestos y aparece velo", "B": "La película queda parduzca con el paso del tiempo", "C": "Se endurece en exceso la gelatina", "D": "La imagen pierde la información de los cristales expuestos"}, "answer": "A", "explanation": "Todos los cristales acaban convertidos en plata: velo y falta de contraste."}, {"id": "f03-1-q06", "category": "Pantallas de refuerzo y chasis", "question": "La fluorescencia es la emisión de luz de una sustancia:", "options": {"A": "Mientras dura la radiación", "B": "Solo al estimularla con un láser", "C": "Después de cesar la radiación", "D": "Solo al calentarla"}, "answer": "A", "explanation": "La fosforescencia es la emisión que persiste tras cesar la radiación."}, {"id": "f03-1-q07", "category": "Película radiográfica, almacenamiento y procesado", "question": "Respecto a la sensibilidad o velocidad de una película:", "options": {"A": "Las de grano fino son más rápidas que las de grano grueso", "B": "No depende del tamaño del grano", "C": "Las de una sola emulsión son más rápidas", "D": "Las emulsiones de grano grueso son más rápidas"}, "answer": "D", "explanation": "Una película más rápida necesita menos exposición para una misma densidad. Las de doble emulsión son más rápidas que las de una sola."}, {"id": "f03-1-q08", "category": "Identificación e imagen digital (CR y DR)", "question": "En la imagen digital, el valor numérico de cada píxel depende de:", "options": {"A": "El número de la historia clínica", "B": "La hora de la exposición", "C": "La atenuación en esa zona", "D": "El tamaño del chasis"}, "answer": "C", "explanation": "Representa un nivel de gris de la escala."}, {"id": "f03-1-q09", "category": "Pantallas de refuerzo y chasis", "question": "La lectura de la placa IP se realiza estimulándola con:", "options": {"A": "Calor a 35 °C", "B": "Un haz de electrones", "C": "Un láser de luz roja", "D": "Una lámpara de luz ultravioleta"}, "answer": "C", "explanation": "Los electrones atrapados vuelven a la banda de valencia emitiendo luz."}, {"id": "f03-1-q10", "category": "Radioscopia", "question": "Señale la afirmación CORRECTA sobre la imagen radioscópica:", "options": {"A": "Da menos dosis que una radiografía en cualquier caso", "B": "Tiene más contraste que la imagen radiográfica", "C": "Persiste un breve instante tras cesar la emisión", "D": "Tiene mayor resolución que la radiográfica"}, "answer": "C", "explanation": "Además, la radioscopia aumenta la dosis al paciente frente a la radiografía."}, {"id": "f03-1-q11", "category": "Pantallas de refuerzo y chasis", "question": "Tocar las pantallas de refuerzo con los dedos es un error porque:", "options": {"A": "Las huellas dactilares aparecerán en la imagen", "B": "Se descargan los fósforos fotoestimulables", "C": "Se borra la imagen latente de la película", "D": "Los dedos absorben la luz que emiten"}, "answer": "A", "explanation": "Las pantallas solo deben manipularse para sustituirlas."}, {"id": "f03-1-q12", "category": "Calidad de imagen y causas de repetición", "question": "Según el libro, al hacer radiografías sin rejilla en las que se busca detalle conviene usar:", "options": {"A": "Pantallas rápidas, para acortar el tiempo", "B": "Pantallas lentas, que dan mejor definición", "C": "Películas de exposición directa con rejilla", "D": "Pantallas compensadas"}, "answer": "B", "explanation": "Las pantallas reducen la nitidez; las lentas, de cristal pequeño, la reducen menos."}, {"id": "f03-1-q13", "category": "Película radiográfica, almacenamiento y procesado", "question": "Según el libro, los cristales de la emulsión están formados aproximadamente por:", "options": {"A": "Un 100 % de sulfuro de plata", "B": "Un 50 % de cloruro de plata y un 50 % de bromuro", "C": "95 % de bromuro y 5 % de yoduro de plata", "D": "Un 95 % de yoduro de plata y un 5 % de bromuro"}, "answer": "C", "explanation": "Son cristales planos y triangulares de aproximadamente 0,001 mm de lado."}, {"id": "f03-1-q14", "category": "Película radiográfica, almacenamiento y procesado", "question": "La función del fijado es:", "options": {"A": "Eliminar los halogenuros no revelados", "B": "Amplificar el contraste de la imagen", "C": "Convertir la imagen latente en plata metálica", "D": "Secar la película antes de archivarla"}, "answer": "A", "explanation": "Además endurece la gelatina."}, {"id": "f03-1-q15", "category": "Calidad de imagen y causas de repetición", "question": "¿Cuál de estas medidas NO reduce la radiación dispersa?", "options": {"A": "Utilizar una rejilla antidifusora", "B": "Aumentar mucho el kilovoltaje", "C": "Usar bandas de compresión", "D": "Colimar al máximo la zona de estudio"}, "answer": "B", "explanation": "El kilovoltaje alto favorece el efecto Compton y aumenta la dispersa."}, {"id": "f03-1-q16", "category": "Película radiográfica, almacenamiento y procesado", "question": "La película radiográfica consta de dos partes fundamentales:", "options": {"A": "Una base de soporte y una emulsión sensible", "B": "Una pantalla de refuerzo y un chasis", "C": "Un fósforo fotoestimulable y una base negra", "D": "Una capa de plomo y una capa de gelatina"}, "answer": "A", "explanation": "La base da rigidez; la emulsión, adherida a ella, es donde se forma la imagen."}, {"id": "f03-1-q17", "category": "Identificación e imagen digital (CR y DR)", "question": "Según el libro, en radiología analógica el método más utilizado para los marcadores generales es:", "options": {"A": "La cámara de identificación", "B": "La rotulación sobre la película revelada", "C": "El marcado con letras de plomo", "D": "La etiqueta adhesiva en el chasis"}, "answer": "A", "explanation": "La cámara imprime los datos de una tarjeta a través de una ventana deslizable del chasis. Para los marcadores específicos suele usarse la rotulación."}, {"id": "f03-1-q18", "category": "Radioscopia", "question": "Señale la norma de radioscopia que es INCORRECTA según el libro:", "options": {"A": "Usar un pedal de tipo «hombre muerto»", "B": "Limitar el personal en la sala al imprescindible", "C": "Disponer de un reloj con aviso a los 5 minutos", "D": "Trabajar con bajo kV y alto mA"}, "answer": "D", "explanation": "Se recomienda alto kV y bajo mA para reducir la dosis."}, {"id": "f03-1-q19", "category": "Calidad de imagen y causas de repetición", "question": "Según el libro, en la técnica digital la causa más frecuente de repetición es:", "options": {"A": "La subexposición", "B": "La sobreexposición", "C": "El velo por luz", "D": "El error de posicionamiento"}, "answer": "D", "explanation": "El amplio rango dinámico digital tolera mejor los errores de exposición."}, {"id": "f03-1-q20", "category": "Calidad de imagen y causas de repetición", "question": "Según el libro, una radiografía tiene buena definición o calidad cuando:", "options": {"A": "Tiene el mayor número posible de grises", "B": "Hay nitidez y contraste suficientes", "C": "La densidad es máxima en toda la imagen", "D": "Se ha hecho con el kilovoltaje más alto"}, "answer": "B", "explanation": "Nitidez (bordes bien delimitados) y contraste (grises distinguibles)."}, {"id": "f03-1-q21", "category": "Identificación e imagen digital (CR y DR)", "question": "En la lectura de la placa IP, la luz emitida por el fósforo se convierte en señal eléctrica mediante:", "options": {"A": "Un fotocátodo y un ánodo", "B": "Un tubo fotomultiplicador", "C": "Una cámara de ionización", "D": "Un panel de selenio amorfo"}, "answer": "B", "explanation": "La señal se digitaliza y el ordenador aplica un procesado específico para cada región anatómica."}, {"id": "f03-1-q22", "category": "Pantallas de refuerzo y chasis", "question": "Los cristales de fósforo grandes reducen la resolución porque:", "options": {"A": "Su luz se difunde a varios granos", "B": "Emiten luz de una longitud de onda inadecuada", "C": "Tardan más en emitir la luz", "D": "Absorben menos rayos X que los pequeños"}, "answer": "A", "explanation": "La luz de un cristal pequeño solo llega a un grano."}, {"id": "f03-1-q23", "category": "Identificación e imagen digital (CR y DR)", "question": "Toda imagen radiográfica debe identificarse de forma:", "options": {"A": "Solo en la petición", "B": "Provisional y anónima", "C": "Solo verbal", "D": "Permanente y unívoca"}, "answer": "D", "explanation": "Es vital, sobre todo en estudios comparativos de seguimiento y en casos con implicaciones médico-legales."}, {"id": "f03-1-q24", "category": "Radioscopia", "question": "La radioscopia o fluoroscopia es una técnica para obtener:", "options": {"A": "Imágenes funcionales con radiotrazadores", "B": "Cortes tomográficos axiales", "C": "Imágenes en tiempo real", "D": "Imágenes estáticas de alta resolución"}, "answer": "C", "explanation": "Se utiliza en radiología vascular, intervencionismo, quirófano y estudios digestivos con bario."}, {"id": "f03-1-q25", "category": "Identificación e imagen digital (CR y DR)", "question": "El detector de la radiología digital directa (panel plano) es:", "options": {"A": "Una lámina de fósforo que se lee con láser", "B": "Una película de haluro de plata", "C": "Un intensificador de imagen con cámara", "D": "Una matriz de detectores, uno por píxel"}, "answer": "D", "explanation": "Ocupa el lugar del chasis y la película."}]}, {"id": "f03-2", "temaNum": 3, "temaLabel": "Cap. 3", "tema": "Procesado y tratamiento de la imagen en radiología convencional", "group": "Bloque 3.1 · Película, pantallas, chasis, imagen digital, radioscopia y calidad", "short": "Test 2", "title": "Cap. 3 · Procesado y tratamiento de la imagen en radiología convencional · Test 2 de 8", "subtitle": "Arán, Fundamentos físicos y equipos · Cap. 3: 8 tests de 25 preguntas · Película radiográfica, almacenamiento y procesado, Pantallas de refuerzo y chasis, Identificación e imagen digital (CR y DR), Radioscopia, Calidad de imagen y causas de repetición · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos Arán", "questions": [{"id": "f03-2-q01", "category": "Calidad de imagen y causas de repetición", "question": "En radiología digital, una sobreexposición moderada:", "options": {"A": "Aumenta el moteado cuántico", "B": "Siempre produce una imagen negra inservible", "C": "Puede pasar inadvertida", "D": "Reduce la dosis que recibe el paciente"}, "answer": "C", "explanation": "Por eso hay que vigilar los indicadores de exposición y evitar la deriva de dosis."}, {"id": "f03-2-q02", "category": "Película radiográfica, almacenamiento y procesado", "question": "El formato de película de 30 × 90 cm se utiliza en:", "options": {"A": "Radiografías dentales panorámicas", "B": "Telerradiografías", "C": "Mamografías craneocaudales de cribado", "D": "Radiografías de tórax portátiles"}, "answer": "B", "explanation": "Exige chasis largos y a menudo pantallas compensadas."}, {"id": "f03-2-q03", "category": "Pantallas de refuerzo y chasis", "question": "Según el libro, si una placa IP expuesta no se lee, al cabo de 24 horas su información:", "options": {"A": "Se duplica", "B": "Se reduce un 70 %", "C": "Se conserva íntegra", "D": "Se reduce un 5 %"}, "answer": "B", "explanation": "Por eso conviene leer las placas lo antes posible tras la exposición."}, {"id": "f03-2-q04", "category": "Pantallas de refuerzo y chasis", "question": "El moteado cuántico o ruido se debe a:", "options": {"A": "La suciedad de las pantallas de refuerzo", "B": "El movimiento involuntario del paciente", "C": "La fluctuación de fotones absorbidos", "D": "Un fallo en el revelado de la película"}, "answer": "C", "explanation": "Cuantos menos fotones llegan al detector (menos mAs), mayor es el moteado."}, {"id": "f03-2-q05", "category": "Identificación e imagen digital (CR y DR)", "question": "En radiología digital, los datos identificativos se incorporan:", "options": {"A": "Con una cámara de identificación luminosa", "B": "Rotulando a mano sobre la imagen impresa", "C": "Desde la estación de trabajo", "D": "Con marcas de plomo en el chasis"}, "answer": "C", "explanation": "El método es más sencillo que en radiología analógica."}, {"id": "f03-2-q06", "category": "Radioscopia", "question": "El control automático de ganancia (brillo) en radioscopia:", "options": {"A": "Ajusta la distancia entre el tubo y la mesa", "B": "Cambia el tamaño del foco sin afectar a la dosis", "C": "Solo actúa sobre el brillo del monitor", "D": "Varía el kV, los mA y la dosis"}, "answer": "D", "explanation": "Al aumentar la ganancia aumenta la dosis, y al disminuirla disminuye."}, {"id": "f03-2-q07", "category": "Calidad de imagen y causas de repetición", "question": "La nitidez o definición de una imagen es lo contrario de:", "options": {"A": "La densidad", "B": "El contraste", "C": "La borrosidad", "D": "La latitud"}, "answer": "C", "explanation": "Hay borrosidad geométrica, interna y cinética."}, {"id": "f03-2-q08", "category": "Pantallas de refuerzo y chasis", "question": "Las pantallas y la película deben estar en íntimo contacto porque si no:", "options": {"A": "Se produce fosforescencia", "B": "Aumenta la borrosidad de la imagen", "C": "El revelado tarda más", "D": "Disminuye la radiación dispersa"}, "answer": "B", "explanation": "La luz se difunde antes de llegar a la emulsión."}, {"id": "f03-2-q09", "category": "Película radiográfica, almacenamiento y procesado", "question": "Si el fijador contamina el revelador, la radiografía:", "options": {"A": "Tiene menos velo y más contraste", "B": "Tiene más velo y menos contraste", "C": "No se ve afectada", "D": "Queda parduzca con el tiempo"}, "answer": "B", "explanation": "Por eso el procesado debe evitar cualquier mezcla de líquidos."}, {"id": "f03-2-q10", "category": "Pantallas de refuerzo y chasis", "question": "La capa de gomaespuma del interior del chasis sirve para:", "options": {"A": "Asegurar el contacto película-pantalla", "B": "Aislar la película del calor", "C": "Amortiguar los golpes del transporte", "D": "Absorber la radiación dispersa"}, "answer": "A", "explanation": "Sobre ella se asientan las pantallas de refuerzo."}, {"id": "f03-2-q11", "category": "Película radiográfica, almacenamiento y procesado", "question": "La llamada «partícula sensitiva» de los cristales de la emulsión es:", "options": {"A": "Un contaminante químico de sulfuro de plata", "B": "Un cristal de fósforo de tierras raras", "C": "Un ion de bromo con carga positiva", "D": "Una burbuja de aire atrapada en la gelatina"}, "answer": "A", "explanation": "En ella quedan atrapados los electrones liberados, que atraen iones de plata."}, {"id": "f03-2-q12", "category": "Película radiográfica, almacenamiento y procesado", "question": "Si el tiempo de revelado es demasiado corto:", "options": {"A": "Aumenta el velo de la imagen", "B": "Se revelan cristales que no estaban expuestos", "C": "La película adquiere un tono parduzco", "D": "Se pierde información de la imagen"}, "answer": "D", "explanation": "Algunos cristales estimulados no llegan a reducirse a plata."}, {"id": "f03-2-q13", "category": "Película radiográfica, almacenamiento y procesado", "question": "Según el libro, la película para mamografía combina:", "options": {"A": "Latitud estrecha, baja velocidad y alto contraste", "B": "Latitud amplia, baja velocidad y bajo contraste", "C": "Latitud estrecha, alta velocidad y bajo contraste", "D": "Latitud amplia, alta velocidad y bajo contraste"}, "answer": "A", "explanation": "En el tórax se busca lo contrario: amplia latitud, alta velocidad y bajo contraste."}, {"id": "f03-2-q14", "category": "Calidad de imagen y causas de repetición", "question": "Según el libro, el peor enemigo del contraste es:", "options": {"A": "La distancia foco-película", "B": "El número de bits", "C": "El tamaño del foco", "D": "La radiación dispersa"}, "answer": "D", "explanation": "Añade densidad sin aportar información."}, {"id": "f03-2-q15", "category": "Calidad de imagen y causas de repetición", "question": "Según el libro, ¿cuál de estos se clasifica como error de posicionamiento?", "options": {"A": "Una imagen respirada", "B": "Una rejilla mal colocada", "C": "Una película caducada", "D": "Un baño de revelado oxidado"}, "answer": "B", "explanation": "También lo son las imágenes mal centradas y la colimación incorrecta."}, {"id": "f03-2-q16", "category": "Identificación e imagen digital (CR y DR)", "question": "El equipo donde se lee y digitaliza la placa IP se denomina:", "options": {"A": "Intensificador de imagen", "B": "Digitalizadora o lector de CR", "C": "Negatoscopio", "D": "Reveladora de luz día"}, "answer": "B", "explanation": "Es similar en uso a una reveladora de luz día de chasis analógicos."}, {"id": "f03-2-q17", "category": "Identificación e imagen digital (CR y DR)", "question": "Según el libro, la radiografía y la mamografía digitales usan 10 o 12 bits, es decir:", "options": {"A": "256 o 512 niveles de gris", "B": "65.536 o 131.072 niveles de gris", "C": "100 o 120 niveles de gris", "D": "1.024 o 4.096 niveles de gris"}, "answer": "D", "explanation": "2¹⁰ = 1.024 y 2¹² = 4.096."}, {"id": "f03-2-q18", "category": "Identificación e imagen digital (CR y DR)", "question": "Según el libro, los marcadores generales deben incluir como mínimo:", "options": {"A": "Nombre, edad, sexo y centro", "B": "Nombre, n.º de historia, fecha y orientación", "C": "Nombre, kilovoltaje, mAs y distancia", "D": "Fecha, técnico, médico y servicio"}, "answer": "B", "explanation": "Edad, fecha de nacimiento, sexo, técnico o centro son datos adicionales opcionales."}, {"id": "f03-2-q19", "category": "Identificación e imagen digital (CR y DR)", "question": "Tras la lectura, la imagen residual de la placa IP se borra:", "options": {"A": "Con una luz blanca muy intensa", "B": "Sometiéndola a un campo magnético", "C": "Irradiándola de nuevo con rayos X", "D": "Calentándola en una estufa"}, "answer": "A", "explanation": "Queda lista para reutilizarse."}, {"id": "f03-2-q20", "category": "Pantallas de refuerzo y chasis", "question": "En una pantalla de refuerzo interesa que el fósforo tenga:", "options": {"A": "Ninguna emisión de luz visible", "B": "Emisión solo en el infrarrojo", "C": "Fosforescencia prolongada", "D": "Fluorescencia sin remanencia"}, "answer": "D", "explanation": "Una emisión persistente (remanencia) produciría imágenes fantasma en el siguiente uso."}, {"id": "f03-2-q21", "category": "Película radiográfica, almacenamiento y procesado", "question": "Según el libro, la base de las películas radiográficas actuales es de:", "options": {"A": "Vidrio", "B": "Aluminio", "C": "Poliéster", "D": "Nitrato de celulosa"}, "answer": "C", "explanation": "Durante su fabricación se le añade un colorante azul que disminuye la fatiga visual."}, {"id": "f03-2-q22", "category": "Radioscopia", "question": "Según el libro, la radioscopia se utiliza sobre todo en:", "options": {"A": "Densitometría ósea", "B": "Mamografía de cribado", "C": "Radiografía dental panorámica", "D": "Intervencionismo y digestivo"}, "answer": "D", "explanation": "En todas ellas se necesita ver el movimiento o guiar un procedimiento en tiempo real."}, {"id": "f03-2-q23", "category": "Radioscopia", "question": "Según el libro, con el intensificador de imagen la dosis de los primeros fluoroscopios se redujo unas:", "options": {"A": "40 veces", "B": "4 veces", "C": "400 veces", "D": "2 veces"}, "answer": "A", "explanation": "Además aumentaron el contraste y el detalle."}, {"id": "f03-2-q24", "category": "Identificación e imagen digital (CR y DR)", "question": "El controlador del detector en radiología digital directa se encarga de:", "options": {"A": "Revelar la imagen latente del panel", "B": "Seleccionar el kilovoltaje adecuado", "C": "Inicializar la matriz y leer la imagen", "D": "Mover la rejilla durante la exposición"}, "answer": "C", "explanation": "El ordenador asociado tiene una tarjeta de comunicaciones para integrarse en el PACS."}, {"id": "f03-2-q25", "category": "Calidad de imagen y causas de repetición", "question": "Según el libro, ¿qué variación del procesado empeora el contraste?", "options": {"A": "Que el revelador esté contaminado por el fijador", "B": "Usar película dentro de su fecha de caducidad", "C": "Revelar a la temperatura indicada", "D": "Respetar el tiempo de revelado"}, "answer": "A", "explanation": "También perjudican la película caducada y los tiempos o temperaturas inadecuados."}]}, {"id": "f03-3", "temaNum": 3, "temaLabel": "Cap. 3", "tema": "Procesado y tratamiento de la imagen en radiología convencional", "group": "Bloque 3.1 · Película, pantallas, chasis, imagen digital, radioscopia y calidad", "short": "Test 3", "title": "Cap. 3 · Procesado y tratamiento de la imagen en radiología convencional · Test 3 de 8", "subtitle": "Arán, Fundamentos físicos y equipos · Cap. 3: 8 tests de 25 preguntas · Película radiográfica, almacenamiento y procesado, Pantallas de refuerzo y chasis, Identificación e imagen digital (CR y DR), Radioscopia, Calidad de imagen y causas de repetición · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos Arán", "questions": [{"id": "f03-3-q01", "category": "Pantallas de refuerzo y chasis", "question": "Se denomina emisión espectral de un fósforo a:", "options": {"A": "El tiempo que tarda en emitir", "B": "La cantidad de rayos X que absorbe", "C": "El tipo de luz (color) que emite", "D": "La energía de los rayos X que lo excitan"}, "answer": "C", "explanation": "La película debe absorber el tipo de luz que emite la pantalla."}, {"id": "f03-3-q02", "category": "Película radiográfica, almacenamiento y procesado", "question": "Las películas ortocromáticas son sensibles a:", "options": {"A": "Solo la luz azul", "B": "Solo la luz ultravioleta", "C": "Solo la luz infrarroja", "D": "Las luces verde y azul"}, "answer": "D", "explanation": "Las monocromáticas solo son sensibles a la luz azul."}, {"id": "f03-3-q03", "category": "Pantallas de refuerzo y chasis", "question": "La función de las pantallas de refuerzo es:", "options": {"A": "Convertir los rayos X en luz", "B": "Absorber la radiación dispersa del paciente", "C": "Almacenar la imagen latente para leerla con láser", "D": "Filtrar los fotones de baja energía del haz"}, "answer": "A", "explanation": "La película es poco sensible a los rayos X directos; la luz de la pantalla permite acortar el tiempo y la dosis."}, {"id": "f03-3-q04", "category": "Identificación e imagen digital (CR y DR)", "question": "¿Cuál de estos datos NO es uno de los cuatro campos mínimos del marcador general?", "options": {"A": "El sexo del paciente", "B": "El nombre y apellidos", "C": "El marcador de orientación", "D": "La fecha del examen"}, "answer": "A", "explanation": "El sexo es un dato adicional; también lo son la edad, la fecha de nacimiento, el técnico o el centro."}, {"id": "f03-3-q05", "category": "Calidad de imagen y causas de repetición", "question": "La borrosidad geométrica depende de:", "options": {"A": "El movimiento respiratorio del paciente", "B": "La combinación de película y pantalla", "C": "El tipo de revelador y su temperatura", "D": "El foco y las distancias"}, "answer": "D", "explanation": "El foco extenso proyecta penumbras en los bordes."}, {"id": "f03-3-q06", "category": "Pantallas de refuerzo y chasis", "question": "Para disminuir el moteado cuántico es necesario:", "options": {"A": "Usar pantallas más rápidas con menos mAs", "B": "Disminuir el tiempo de revelado", "C": "Aumentar los mAs", "D": "Reducir la distancia foco-receptor"}, "answer": "C", "explanation": "Hay que encontrar un equilibrio entre ruido aceptable y dosis al paciente."}, {"id": "f03-3-q07", "category": "Calidad de imagen y causas de repetición", "question": "Según el libro, un buen negatoscopio debe tener una intensidad de:", "options": {"A": "5.000 lux o 1.600 cd/m²", "B": "500 lux o 160 cd/m²", "C": "50.000 lux o 16.000 cd/m²", "D": "50 lux o 16 cd/m²"}, "answer": "A", "explanation": "Su iluminación debe ser homogénea y brillante."}, {"id": "f03-3-q08", "category": "Pantallas de refuerzo y chasis", "question": "Los chasis curvos o flexibles se usan en:", "options": {"A": "Mamografías de magnificación", "B": "Radiografías panorámicas dentales", "C": "Telerradiografías de columna", "D": "Radiografías con equipos portátiles"}, "answer": "B", "explanation": "Su curvatura se adapta a la técnica panorámica."}, {"id": "f03-3-q09", "category": "Identificación e imagen digital (CR y DR)", "question": "Según el libro, una ventaja de la radiología digital directa respecto al trabajo es que:", "options": {"A": "Evita colocar al paciente en el bucky", "B": "Permite más exploraciones y menos repeticiones", "C": "No necesita ninguna conexión informática", "D": "Permite reutilizar películas ya expuestas"}, "answer": "B", "explanation": "Además, la distribución por red aumenta el flujo de trabajo."}, {"id": "f03-3-q10", "category": "Radioscopia", "question": "Según el libro, un minuto de radioscopia de tórax puede equivaler a unas:", "options": {"A": "2 radiografías de tórax", "B": "5 radiografías de tórax", "C": "500 radiografías de tórax", "D": "50 radiografías de tórax"}, "answer": "D", "explanation": "Por eso el tiempo de radioscopia debe reducirse al mínimo indispensable."}, {"id": "f03-3-q11", "category": "Identificación e imagen digital (CR y DR)", "question": "¿Cuál de estas es una ventaja de la radiología digital directa citada en el libro?", "options": {"A": "Un coste de los detectores muy bajo", "B": "Mejor resolución de contraste", "C": "Una resolución espacial ilimitada", "D": "La ausencia total de artefactos"}, "answer": "B", "explanation": "También permite tiempo real, imagen inmediata y menor dosis."}, {"id": "f03-3-q12", "category": "Calidad de imagen y causas de repetición", "question": "Una imagen «respirada» se clasifica entre las repeticiones por:", "options": {"A": "Error de posicionamiento", "B": "Defecto de procesado", "C": "Velo de luz", "D": "Borrosidad por movimiento"}, "answer": "D", "explanation": "Se debe a movimientos del paciente o a tiempos de exposición largos."}, {"id": "f03-3-q13", "category": "Película radiográfica, almacenamiento y procesado", "question": "Según el libro, los formatos de película de mamografía son:", "options": {"A": "15 × 30 cm y 30 × 90 cm", "B": "30 × 40 cm y 35 × 43 cm", "C": "13 × 30 cm y 20 × 40 cm", "D": "18 × 24 cm y 24 × 30 cm"}, "answer": "D", "explanation": "Son los mismos tamaños habituales de las placas IP de mamografía."}, {"id": "f03-3-q14", "category": "Película radiográfica, almacenamiento y procesado", "question": "El colorante azul que se añade a la base de la película sirve para:", "options": {"A": "Absorber la radiación residual del chasis", "B": "Aumentar la sensibilidad a la luz verde", "C": "Disminuir la fatiga visual del observador", "D": "Evitar la electricidad estática"}, "answer": "C", "explanation": "Es una cuestión de confort en la lectura en el negatoscopio."}, {"id": "f03-3-q15", "category": "Pantallas de refuerzo y chasis", "question": "Según el libro, los tamaños de placa IP más utilizados son:", "options": {"A": "3 × 4 y 15 × 30 cm en todas las exploraciones", "B": "24 × 30 y 35 × 43 cm; 18 × 24 en mama", "C": "13 × 30 cm en todas las exploraciones", "D": "30 × 90 cm en convencional y 35 × 35 cm en mamografía"}, "answer": "B", "explanation": "Las IP tienen el mismo tamaño que los chasis que las contienen."}, {"id": "f03-3-q16", "category": "Identificación e imagen digital (CR y DR)", "question": "Según el libro, la principal ventaja del sistema CR es que:", "options": {"A": "Elimina la necesidad de chasis", "B": "Se adapta a los equipos existentes", "C": "Su resolución supera a la de cualquier panel plano", "D": "No necesita ningún lector ni ordenador"}, "answer": "B", "explanation": "Basta con cambiar los chasis por los de IP e instalar los lectores."}, {"id": "f03-3-q17", "category": "Identificación e imagen digital (CR y DR)", "question": "La digitalización de imágenes consiste en:", "options": {"A": "Revelar la película en una procesadora automática", "B": "Comprimir la imagen para enviarla por correo", "C": "Pasar la información visual a números", "D": "Imprimir la imagen en una película láser"}, "answer": "C", "explanation": "Es uno de los avances técnicos más importantes de los últimos años."}, {"id": "f03-3-q18", "category": "Calidad de imagen y causas de repetición", "question": "¿En cuál de estas radiografías es MAYOR el contraste inherente de la región?", "options": {"A": "Una rodilla", "B": "Una mama", "C": "El abdomen", "D": "Las partes blandas del cuello"}, "answer": "A", "explanation": "En la rodilla hay hueso y partes blandas; en la mama casi todo es densidad grasa o agua."}, {"id": "f03-3-q19", "category": "Calidad de imagen y causas de repetición", "question": "En radiología digital, una subexposición importante se manifiesta sobre todo como:", "options": {"A": "Una imagen perfectamente normal", "B": "Una imagen demasiado oscura", "C": "Una imagen con mucho ruido", "D": "Una imagen con más contraste del normal"}, "answer": "C", "explanation": "Llegan pocos fotones al detector y la imagen se ve granulada."}, {"id": "f03-3-q20", "category": "Película radiográfica, almacenamiento y procesado", "question": "La superficie externa de un cristal de halogenuro de plata tiene carga:", "options": {"A": "Positiva, porque predominan los iones de plata", "B": "Variable según la luz que haya recibido", "C": "Negativa, porque predominan los iones bromuro y yoduro", "D": "Nula, porque el cristal es neutro en todas partes"}, "answer": "C", "explanation": "El cristal es neutro en conjunto, pero en su superficie predominan Br⁻ e I⁻."}, {"id": "f03-3-q21", "category": "Radioscopia", "question": "Según el libro, la incorporación de una cámara de vídeo al intensificador permitió:", "options": {"A": "Obtener cortes axiales del paciente", "B": "Ver la imagen en un monitor fuera de la sala", "C": "Eliminar la necesidad del intensificador", "D": "Prescindir del pedal de radioscopia"}, "answer": "B", "explanation": "El radiólogo ya no tenía que estar junto a la pantalla fluorescente."}, {"id": "f03-3-q22", "category": "Radioscopia", "question": "En los primeros fluoroscopios, la imagen se observaba directamente en:", "options": {"A": "Una placa de fósforo leída con láser", "B": "Una película revelada", "C": "Una pantalla fluorescente", "D": "Un monitor de televisión"}, "answer": "C", "explanation": "El radiólogo debía estar junto a la pantalla, recibiendo mucha dosis."}, {"id": "f03-3-q23", "category": "Identificación e imagen digital (CR y DR)", "question": "¿Cuántos niveles de gris puede representar un detector con una profundidad de 14 bits?", "options": {"A": "65.536", "B": "4.096", "C": "1.400", "D": "16.384"}, "answer": "D", "explanation": "2¹⁴ = 16.384. Con 16 bits serían 65.536."}, {"id": "f03-3-q24", "category": "Película radiográfica, almacenamiento y procesado", "question": "Los tres parámetros básicos que controlan el revelado son:", "options": {"A": "Tiempo, temperatura y concentración del revelador", "B": "Kilovoltaje, miliamperaje y tiempo de exposición", "C": "pH, color y viscosidad del revelador", "D": "Humedad, luz y presión de los rodillos"}, "answer": "A", "explanation": "Aumentar cualquiera de ellos revela más cristales no expuestos; reducirlos deja sin revelar cristales expuestos."}, {"id": "f03-3-q25", "category": "Película radiográfica, almacenamiento y procesado", "question": "Un lavado insuficiente tras el fijado provoca que la radiografía:", "options": {"A": "Adquiera un color parduzco con el tiempo", "B": "Pierda la imagen latente", "C": "Quede más clara de lo normal", "D": "Salga con mucho velo nada más procesarla"}, "answer": "A", "explanation": "Quedan restos de fijador en la emulsión."}]}, {"id": "f03-4", "temaNum": 3, "temaLabel": "Cap. 3", "tema": "Procesado y tratamiento de la imagen en radiología convencional", "group": "Bloque 3.1 · Película, pantallas, chasis, imagen digital, radioscopia y calidad", "short": "Test 4", "title": "Cap. 3 · Procesado y tratamiento de la imagen en radiología convencional · Test 4 de 8", "subtitle": "Arán, Fundamentos físicos y equipos · Cap. 3: 8 tests de 25 preguntas · Película radiográfica, almacenamiento y procesado, Pantallas de refuerzo y chasis, Identificación e imagen digital (CR y DR), Radioscopia, Calidad de imagen y causas de repetición · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos Arán", "questions": [{"id": "f03-4-q01", "category": "Pantallas de refuerzo y chasis", "question": "Según el libro, las pantallas de baja velocidad se usan en:", "options": {"A": "Radiografías de tórax con portátil", "B": "Mamografía y estructuras óseas pequeñas", "C": "Telerradiografías de columna completa", "D": "Radiología digestiva con contraste"}, "answer": "B", "explanation": "Son pantallas de alta definición con muy poco moteado cuántico."}, {"id": "f03-4-q02", "category": "Película radiográfica, almacenamiento y procesado", "question": "En la formación de la imagen latente:", "options": {"A": "Los iones de plata pasan a plata metálica", "B": "Los iones de bromo se transforman en plata metálica", "C": "El sulfuro de plata se disuelve en la emulsión", "D": "La gelatina se oscurece al recibir los fotones"}, "answer": "A", "explanation": "Los electrones liberados quedan en las partículas sensitivas y atraen Ag⁺, que se convierte en plata metálica."}, {"id": "f03-4-q03", "category": "Identificación e imagen digital (CR y DR)", "question": "¿Cuál de estos pasos pertenece al procedimiento de trabajo en radiología digital directa?", "options": {"A": "Revelar la película a 35 °C", "B": "Borrar la placa con luz intensa", "C": "Inicializar la matriz detectora", "D": "Introducir el chasis en la digitalizadora"}, "answer": "C", "explanation": "En DR no hay chasis que manipular ni borrar."}, {"id": "f03-4-q04", "category": "Identificación e imagen digital (CR y DR)", "question": "La transformación de una imagen analógica en digital consiste en:", "options": {"A": "Fotografiarla con una cámara de vídeo", "B": "Proyectarla sobre una pantalla fluorescente", "C": "Descomponerla en una matriz de píxeles", "D": "Copiarla en película de duplicación"}, "answer": "C", "explanation": "El convertidor analógico-digital asigna a cada píxel un número según su nivel de gris."}, {"id": "f03-4-q05", "category": "Identificación e imagen digital (CR y DR)", "question": "Según el libro, la latitud de los sistemas CR es:", "options": {"A": "La mitad que la de las películas convencionales", "B": "Igual a la de las películas convencionales", "C": "Diez veces menor que la de la película", "D": "El doble que la de las películas convencionales"}, "answer": "D", "explanation": "Su amplio rango dinámico reduce repeticiones y dosis."}, {"id": "f03-4-q06", "category": "Película radiográfica, almacenamiento y procesado", "question": "Las pantallas de tierras raras emiten luz verde, por lo que deben combinarse con películas:", "options": {"A": "Monocromáticas", "B": "Ortocromáticas", "C": "Infrarrojas", "D": "De exposición directa"}, "answer": "B", "explanation": "Es la llamada «línea verde». La combinación de película y pantalla azules es la «línea azul»."}, {"id": "f03-4-q07", "category": "Calidad de imagen y causas de repetición", "question": "Un medio de contraste positivo es aquel que:", "options": {"A": "Emite radiación propia dentro del paciente", "B": "Absorbe más radiación que el tejido circundante", "C": "Absorbe menos radiación que el tejido circundante", "D": "Aumenta la nitidez sin cambiar la absorción"}, "answer": "B", "explanation": "Usa elementos de Z alto como el yodo (53) o el bario (56). Los negativos son el aire o los gases."}, {"id": "f03-4-q08", "category": "Radioscopia", "question": "El pedal de radioscopia debe ser de tipo «hombre muerto», es decir:", "options": {"A": "Bloquea el equipo si nadie lo pulsa en 1 hora", "B": "Al pulsarlo una vez la emisión dura 5 minutos", "C": "Solo hay emisión mientras se mantiene pulsado", "D": "Lo acciona el paciente si se encuentra mal"}, "answer": "C", "explanation": "Al soltarlo, la emisión de rayos X se interrumpe."}, {"id": "f03-4-q09", "category": "Pantallas de refuerzo y chasis", "question": "Según el libro, los fósforos más utilizados en las pantallas de refuerzo son de:", "options": {"A": "Selenio amorfo", "B": "Halogenuros de plata", "C": "Sulfuro de plata", "D": "Tierras raras"}, "answer": "D", "explanation": "Emiten más luz para una misma radiación. Antes se usaba wolframato de calcio."}, {"id": "f03-4-q10", "category": "Película radiográfica, almacenamiento y procesado", "question": "El orden de los tanques en una procesadora automática es:", "options": {"A": "Revelador, fijador, agua y secado", "B": "Agua, revelador, fijador y secado", "C": "Revelador, agua, secado y fijador", "D": "Fijador, revelador, agua y secado"}, "answer": "A", "explanation": "Según el libro, el proceso automático ronda los 90 segundos."}, {"id": "f03-4-q11", "category": "Película radiográfica, almacenamiento y procesado", "question": "Según el libro, la temperatura del revelador es de unos:", "options": {"A": "35 °C automática y 20 °C manual", "B": "20 °C en procesadora automática y 35 °C en manual", "C": "10 °C en ambos casos", "D": "50 °C en ambos casos"}, "answer": "A", "explanation": "El fabricante indica los valores óptimos de tiempo, temperatura y concentración."}, {"id": "f03-4-q12", "category": "Pantallas de refuerzo y chasis", "question": "Según el libro, los chasis deben almacenarse:", "options": {"A": "En vertical y siempre abiertos", "B": "Junto a la procesadora, por la temperatura", "C": "En horizontal y sin apilar más de cinco", "D": "Apilados sin límite para ahorrar espacio"}, "answer": "C", "explanation": "Además conviene guardarlos cargados para evitar disparos sin película o sin IP."}, {"id": "f03-4-q13", "category": "Identificación e imagen digital (CR y DR)", "question": "El marcador de orientación de la radiografía debe indicar:", "options": {"A": "El tipo de pantalla de refuerzo", "B": "El kilovoltaje y los mAs empleados", "C": "Lado, sentido craneocaudal y lateralidad", "D": "La distancia foco-película"}, "answer": "C", "explanation": "Evita errores de lado en el diagnóstico y en la cirugía."}, {"id": "f03-4-q14", "category": "Pantallas de refuerzo y chasis", "question": "Respecto al número de pantallas de refuerzo:", "options": {"A": "La película convencional usa dos y la de mamografía una", "B": "Ambas usan siempre dos pantallas", "C": "Ninguna de las dos usa pantallas", "D": "La película convencional usa una y la de mamografía dos"}, "answer": "A", "explanation": "Cada emulsión de la película convencional recibe la luz de su pantalla."}, {"id": "f03-4-q15", "category": "Calidad de imagen y causas de repetición", "question": "La borrosidad interna se debe principalmente a:", "options": {"A": "Los movimientos del paciente", "B": "El tamaño del foco del tubo", "C": "La distancia objeto-película", "D": "La difusión de la luz de las pantallas"}, "answer": "D", "explanation": "Se reduce eligiendo la combinación película-pantalla adecuada y asegurando un contacto íntimo."}, {"id": "f03-4-q16", "category": "Pantallas de refuerzo y chasis", "question": "Según el libro, los chasis con rejilla antidifusora incorporada se usan en:", "options": {"A": "Mamografía de contacto", "B": "Radiología digital directa", "C": "Radiografía dental intraoral", "D": "Radiología portátil"}, "answer": "D", "explanation": "En los portátiles no hay bucky, así que la rejilla va en el chasis."}, {"id": "f03-4-q17", "category": "Calidad de imagen y causas de repetición", "question": "Una cadena metálica olvidada en el cuello del paciente se clasifica como causa de repetición por:", "options": {"A": "Defecto de procesado", "B": "Artefactos", "C": "Borrosidad cinética", "D": "Velo de luz"}, "answer": "B", "explanation": "También son artefactos los defectos de películas o pantallas por uso o mala conservación."}, {"id": "f03-4-q18", "category": "Película radiográfica, almacenamiento y procesado", "question": "Señale la característica que NO debe tener la base de una película radiográfica:", "options": {"A": "Estabilidad dimensional frente a la deformación", "B": "Flexibilidad para recorrer la procesadora", "C": "Opacidad a la luz para evitar velos", "D": "Transparencia y uniformidad"}, "answer": "C", "explanation": "La base debe ser transparente: la imagen se observa por transiluminación en el negatoscopio."}, {"id": "f03-4-q19", "category": "Radioscopia", "question": "El intensificador de imagen está formado por:", "options": {"A": "Una cámara de ionización de gas", "B": "Una matriz de transistores de silicio amorfo", "C": "Una película y dos pantallas de refuerzo", "D": "Un tubo de vidrio al vacío"}, "answer": "D", "explanation": "Dentro tiene la pantalla de entrada, el fotocátodo, las lentes electrostáticas y la pantalla de salida."}, {"id": "f03-4-q20", "category": "Identificación e imagen digital (CR y DR)", "question": "Según el libro, una limitación de la radiología digital directa es:", "options": {"A": "Que la imagen tarda horas en verse", "B": "Su resolución espacial limitada", "C": "La imposibilidad de enviar imágenes por red", "D": "La necesidad de revelar químicamente"}, "answer": "B", "explanation": "Además, los paneles son caros y se degradan con el uso."}, {"id": "f03-4-q21", "category": "Película radiográfica, almacenamiento y procesado", "question": "Según el libro, la temperatura de almacenamiento de las películas no debería superar:", "options": {"A": "20 °C", "B": "30 °C", "C": "5 °C", "D": "35 °C"}, "answer": "A", "explanation": "A mayor temperatura, menor contraste y mayor velo."}, {"id": "f03-4-q22", "category": "Calidad de imagen y causas de repetición", "question": "Según el libro, las exposiciones múltiples o los velos de radiación difusa sobre chasis fuera del disparo se clasifican como causas de repetición:", "options": {"A": "De posicionamiento", "B": "Varias", "C": "Por movimiento", "D": "De procesado"}, "answer": "B", "explanation": "Son la última categoría de la lista del libro."}, {"id": "f03-4-q23", "category": "Calidad de imagen y causas de repetición", "question": "Si se estropea uno de los fluorescentes de un negatoscopio, según el libro:", "options": {"A": "No hace falta cambiarlo si queda luz suficiente", "B": "Se cambia solo en la revisión anual", "C": "Basta con cambiar el estropeado", "D": "Hay que cambiarlos todos"}, "answer": "D", "explanation": "Así se mantiene una iluminación homogénea."}, {"id": "f03-4-q24", "category": "Identificación e imagen digital (CR y DR)", "question": "Una matriz de 2.048 × 2.048 contiene aproximadamente:", "options": {"A": "4,2 millones de píxeles", "B": "2 millones de píxeles", "C": "16 millones de píxeles", "D": "4.096 píxeles"}, "answer": "A", "explanation": "2.048 × 2.048 = 4.194.304 píxeles."}, {"id": "f03-4-q25", "category": "Radioscopia", "question": "En el intensificador de imagen, los electrones emitidos por el fotocátodo se focalizan mediante:", "options": {"A": "Lentes de vidrio óptico", "B": "Espejos a 45°", "C": "Rejillas de plomo", "D": "Lentes electrostáticas"}, "answer": "D", "explanation": "Se dirigen hacia la pantalla fluorescente de salida."}]}, {"id": "f03-5", "temaNum": 3, "temaLabel": "Cap. 3", "tema": "Procesado y tratamiento de la imagen en radiología convencional", "group": "Bloque 3.1 · Película, pantallas, chasis, imagen digital, radioscopia y calidad", "short": "Test 5", "title": "Cap. 3 · Procesado y tratamiento de la imagen en radiología convencional · Test 5 de 8", "subtitle": "Arán, Fundamentos físicos y equipos · Cap. 3: 8 tests de 25 preguntas · Película radiográfica, almacenamiento y procesado, Pantallas de refuerzo y chasis, Identificación e imagen digital (CR y DR), Radioscopia, Calidad de imagen y causas de repetición · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos Arán", "questions": [{"id": "f03-5-q01", "category": "Identificación e imagen digital (CR y DR)", "question": "Según el libro, en radiología digital directa la imagen se visualiza:", "options": {"A": "Al día siguiente, tras el revelado", "B": "Unos 10 minutos después", "C": "Solo tras leer el chasis en un lector", "D": "De 5 a 7 segundos después de la exposición"}, "answer": "D", "explanation": "Antes, la matriz detectora se inicializa en unos 1,5 segundos."}, {"id": "f03-5-q02", "category": "Calidad de imagen y causas de repetición", "question": "Según el libro, ¿qué causa de repetición se debe a un deficiente almacenamiento de la película?", "options": {"A": "La borrosidad cinética", "B": "Los velos de luz", "C": "Los artefactos metálicos", "D": "Los errores de posicionamiento"}, "answer": "B", "explanation": "También la fecha de caducidad excedida."}, {"id": "f03-5-q03", "category": "Identificación e imagen digital (CR y DR)", "question": "Según el libro, la resolución espacial de una imagen digital viene determinada por:", "options": {"A": "El brillo del monitor", "B": "El número de píxeles de la matriz", "C": "El número de bits por píxel", "D": "El tipo de compresión del archivo"}, "answer": "B", "explanation": "Cuantos más píxeles por cm², más se parece la imagen digital a la real."}, {"id": "f03-5-q04", "category": "Radioscopia", "question": "Según el libro, el personal imprescindible que permanece en la sala de radioscopia debe llevar un delantal de al menos:", "options": {"A": "0,25 mm de plomo", "B": "0,025 mm de plomo", "C": "2,5 mm de plomo", "D": "1 cm de plomo"}, "answer": "A", "explanation": "Solo debe permanecer en la sala el personal imprescindible."}, {"id": "f03-5-q05", "category": "Calidad de imagen y causas de repetición", "question": "Según el libro, la sala de lectura de radiografías debe ser:", "options": {"A": "Situada dentro de la sala de exploración", "B": "Muy iluminada para ver bien los detalles", "C": "Abierta al paso del público", "D": "Tranquila y poco iluminada"}, "answer": "D", "explanation": "La luz ambiente intensa reduce el contraste percibido."}, {"id": "f03-5-q06", "category": "Pantallas de refuerzo y chasis", "question": "Según el libro, las pantallas de velocidad estándar se emplean en:", "options": {"A": "Radiología digestiva con bario", "B": "Tórax, abdomen, columna y caderas", "C": "Estudios con equipos portátiles", "D": "Mamografías de cribado"}, "answer": "B", "explanation": "Dan una buena calidad de detalle en radiología convencional."}, {"id": "f03-5-q07", "category": "Pantallas de refuerzo y chasis", "question": "La función del chasis radiográfico es:", "options": {"A": "Absorber toda la radiación dispersa", "B": "Revelar la película dentro de la sala", "C": "Alojar pantallas y película", "D": "Filtrar el haz de rayos X antes del paciente"}, "answer": "C", "explanation": "Lo protege de la luz, arañazos y golpes."}, {"id": "f03-5-q08", "category": "Calidad de imagen y causas de repetición", "question": "¿Cuál de estos es un medio de contraste negativo?", "options": {"A": "El sulfato de bario", "B": "El contraste yodado", "C": "El aire", "D": "El gadolinio"}, "answer": "C", "explanation": "El aire y los gases absorben menos radiación que los tejidos."}, {"id": "f03-5-q09", "category": "Película radiográfica, almacenamiento y procesado", "question": "La película de exposición directa (sin pantallas) está en desuso porque:", "options": {"A": "Tiene dos emulsiones muy finas", "B": "Es cara y requiere más dosis", "C": "Solo es sensible a la luz infrarroja", "D": "No admite revelado en procesadora"}, "answer": "B", "explanation": "Tiene una sola emulsión con más plata y es poco sensible a los rayos X directos."}, {"id": "f03-5-q10", "category": "Película radiográfica, almacenamiento y procesado", "question": "La emulsión de la película radiográfica está formada por:", "options": {"A": "Gelatina y halogenuros de plata", "B": "Poliéster y un colorante azul", "C": "Wolframato de calcio en un aglutinante", "D": "Fluorobromuro de bario y europio"}, "answer": "A", "explanation": "La emulsión se une a la base mediante una capa adhesiva y se protege con gelatina pura."}, {"id": "f03-5-q11", "category": "Pantallas de refuerzo y chasis", "question": "La limpieza interna de los chasis con pantallas o placa IP debe hacerse:", "options": {"A": "Nunca: se cambian enteros", "B": "Solo cuando aparezcan artefactos", "C": "Al menos una vez a la semana", "D": "Una vez al año"}, "answer": "C", "explanation": "También hay que limpiar el exterior (yeso, contraste, sangre), por la imagen y por higiene."}, {"id": "f03-5-q12", "category": "Pantallas de refuerzo y chasis", "question": "¿Cuál de estas capas NO forma parte de una pantalla de refuerzo?", "options": {"A": "La capa fluorescente", "B": "La emulsión de halogenuros", "C": "La base de plástico o cartulina", "D": "La capa reflectora"}, "answer": "B", "explanation": "La emulsión es de la película. La pantalla tiene base, capa reflectora, capa fluorescente y capa protectora."}, {"id": "f03-5-q13", "category": "Calidad de imagen y causas de repetición", "question": "Según el libro, para evitar la borrosidad interna hay que:", "options": {"A": "Aumentar la distancia objeto-película", "B": "Alargar el tiempo de exposición", "C": "Usar siempre el foco más grueso", "D": "Elegir bien la combinación película-pantalla"}, "answer": "D", "explanation": "Y asegurar un contacto íntimo entre película y pantallas."}, {"id": "f03-5-q14", "category": "Película radiográfica, almacenamiento y procesado", "question": "Según el libro, la humedad relativa ideal para almacenar películas es del:", "options": {"A": "50 %", "B": "95 %", "C": "80 %", "D": "20 %"}, "answer": "A", "explanation": "Por encima del 60 % aumenta el velo; por debajo del 40 % aparecen artefactos por electricidad estática."}, {"id": "f03-5-q15", "category": "Película radiográfica, almacenamiento y procesado", "question": "El agente reductor principal del líquido revelador es:", "options": {"A": "El hiposulfito sódico", "B": "El hidróxido sódico", "C": "El bromuro potásico", "D": "La hidroquinona"}, "answer": "D", "explanation": "El hiposulfito es el fijador, el bromuro potásico el antivelo y el hidróxido sódico un álcali."}, {"id": "f03-5-q16", "category": "Pantallas de refuerzo y chasis", "question": "En los chasis de radiología computarizada (CR):", "options": {"A": "No hay ningún elemento sensible a la radiación", "B": "La película se sustituye por una lámina IP", "C": "Se coloca una película infrarroja", "D": "Se usan dos pantallas y una película de doble emulsión"}, "answer": "B", "explanation": "La lámina, llamada placa IP o lámina doblemente estimulable, funciona por luminiscencia."}, {"id": "f03-5-q17", "category": "Película radiográfica, almacenamiento y procesado", "question": "Las reveladoras de luz día:", "options": {"A": "Eliminan por completo la necesidad de un cuarto oscuro", "B": "Solo procesan películas de vídeo infrarrojas", "C": "Exigen abrir el chasis en ausencia de luz", "D": "Aún requieren cuarto oscuro para cargar los cajones"}, "answer": "D", "explanation": "En las reveladoras de cuarto oscuro, el chasis se abre y la película se coloca a oscuras."}, {"id": "f03-5-q18", "category": "Identificación e imagen digital (CR y DR)", "question": "Según el libro, la placa IP puede manipularse a plena luz porque:", "options": {"A": "Solo responde al infrarrojo", "B": "Ya ha sido borrada", "C": "Solo es sensible a las radiaciones", "D": "Está protegida por una lámina de plomo"}, "answer": "C", "explanation": "La luz intensa sí la borra, por eso se mantiene dentro del chasis."}, {"id": "f03-5-q19", "category": "Calidad de imagen y causas de repetición", "question": "Para reducir la borrosidad por movimientos incontrolables (cardiacos, peristaltismo):", "options": {"A": "Se acorta el tiempo con foco grueso y más mA", "B": "Se pide al paciente que no respire", "C": "Se aumenta la distancia objeto-película", "D": "Se alarga el tiempo con foco fino"}, "answer": "A", "explanation": "El foco grueso admite más intensidad, lo que permite tiempos más cortos."}, {"id": "f03-5-q20", "category": "Identificación e imagen digital (CR y DR)", "question": "Una radiografía de tórax que no ha podido hacerse en bipedestación y se realiza en decúbito:", "options": {"A": "No necesita marcas adicionales", "B": "Debe repetirse siempre en bipedestación", "C": "Debe marcarse solo con la fecha y la hora", "D": "Debe llevar un marcador que indique la posición"}, "answer": "D", "explanation": "Las proyecciones fuera del protocolo estándar deben señalar la posición del paciente."}, {"id": "f03-5-q21", "category": "Película radiográfica, almacenamiento y procesado", "question": "Señale la afirmación CORRECTA sobre la imagen latente:", "options": {"A": "Solo la forman los fotones de rayos X directos", "B": "Se ve en cuanto termina la exposición", "C": "Es invisible hasta que la película se procesa", "D": "Desaparece si la película se fija sin revelar"}, "answer": "C", "explanation": "Tras revelar, fijar, lavar y secar se convierte en la imagen radiográfica visible."}, {"id": "f03-5-q22", "category": "Radioscopia", "question": "El fotocátodo del intensificador emite electrones:", "options": {"A": "Independientemente de la luz recibida", "B": "En cantidad proporcional al kilovoltaje", "C": "En cantidad proporcional a la luz que recibe", "D": "Solo cuando se calienta por encima de 2.000 °C"}, "answer": "C", "explanation": "Los fotones de luz de la pantalla de entrada liberan electrones del fotocátodo."}, {"id": "f03-5-q23", "category": "Identificación e imagen digital (CR y DR)", "question": "Una imagen de 2.048 × 2.048 píxeles con 2 bytes por píxel ocupa aproximadamente:", "options": {"A": "8 MB", "B": "16 MB", "C": "4 MB", "D": "2 MB"}, "answer": "A", "explanation": "4.194.304 píxeles × 2 bytes ≈ 8,4 millones de bytes."}, {"id": "f03-5-q24", "category": "Identificación e imagen digital (CR y DR)", "question": "Según el libro, el sistema más utilizado para digitalizar la radiografía convencional es:", "options": {"A": "La radiografía computarizada (CR) con placas IP", "B": "La radioscopia con cámara de vídeo", "C": "La fotografía digital del negatoscopio", "D": "La digitalización de películas con escáner"}, "answer": "A", "explanation": "Hoy conviven CR y DR en muchos servicios."}, {"id": "f03-5-q25", "category": "Radioscopia", "question": "Según el libro, la pantalla de salida del intensificador emite unas cuantas veces más fotones de luz que la de entrada:", "options": {"A": "50 veces", "B": "5 veces", "C": "500 veces", "D": "5.000 veces"}, "answer": "A", "explanation": "La aceleración y la concentración de los electrones aumentan la luz emitida."}]}, {"id": "f03-6", "temaNum": 3, "temaLabel": "Cap. 3", "tema": "Procesado y tratamiento de la imagen en radiología convencional", "group": "Bloque 3.1 · Película, pantallas, chasis, imagen digital, radioscopia y calidad", "short": "Test 6", "title": "Cap. 3 · Procesado y tratamiento de la imagen en radiología convencional · Test 6 de 8", "subtitle": "Arán, Fundamentos físicos y equipos · Cap. 3: 8 tests de 25 preguntas · Película radiográfica, almacenamiento y procesado, Pantallas de refuerzo y chasis, Identificación e imagen digital (CR y DR), Radioscopia, Calidad de imagen y causas de repetición · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos Arán", "questions": [{"id": "f03-6-q01", "category": "Calidad de imagen y causas de repetición", "question": "Según el libro, la distancia paciente-película debe ser:", "options": {"A": "De al menos 50 cm", "B": "Igual a la distancia foco-objeto", "C": "La menor posible", "D": "La mayor posible"}, "answer": "C", "explanation": "Así se reducen la penumbra geométrica y el efecto de la dispersa."}, {"id": "f03-6-q02", "category": "Calidad de imagen y causas de repetición", "question": "Los rodillos sucios de la procesadora o un baño oxidado son causa de repetición por:", "options": {"A": "Errores de posicionamiento", "B": "Borrosidad geométrica", "C": "Velos de radiación difusa", "D": "Defectos de procesado"}, "answer": "D", "explanation": "La suciedad en los deflectores también produce defectos de procesado."}, {"id": "f03-6-q03", "category": "Pantallas de refuerzo y chasis", "question": "Según el libro, las pantallas de alta velocidad se usan en:", "options": {"A": "Telerradiografías de extremidades", "B": "Digestivo con contraste y portátiles", "C": "Mamografía y partes blandas de la mama", "D": "Huesos pequeños de mano y pie"}, "answer": "B", "explanation": "Reducen la dosis al paciente, pero ofrecen peor detalle por su grano grande."}, {"id": "f03-6-q04", "category": "Película radiográfica, almacenamiento y procesado", "question": "Una película de alto contraste se caracteriza por:", "options": {"A": "Granos de tamaño irregular mal repartidos", "B": "Un número muy bajo de cristales", "C": "Granos iguales y bien repartidos", "D": "Una latitud muy amplia"}, "answer": "C", "explanation": "Si además los granos son pequeños, la nitidez es mayor (películas de mamografía)."}, {"id": "f03-6-q05", "category": "Identificación e imagen digital (CR y DR)", "question": "En una urografía intravenosa, ¿qué marcador específico es imprescindible?", "options": {"A": "El tiempo tras la inyección", "B": "El nivel de corte en centímetros", "C": "La angulación del tubo en grados", "D": "El tipo de rejilla utilizada"}, "answer": "A", "explanation": "Permite valorar la función renal y la eliminación del contraste."}, {"id": "f03-6-q06", "category": "Pantallas de refuerzo y chasis", "question": "La capa reflectora de una pantalla de refuerzo:", "options": {"A": "Absorbe la radiación residual que atraviesa el chasis", "B": "Dirige hacia la película la luz emitida por los fósforos", "C": "Protege los fósforos de arañazos", "D": "Contiene los cristales de fósforo"}, "answer": "B", "explanation": "Puede sustituirse añadiendo un tinte coloreado al aglutinante."}, {"id": "f03-6-q07", "category": "Película radiográfica, almacenamiento y procesado", "question": "Según el libro, una película de doble emulsión tiene en total:", "options": {"A": "3 capas y un grosor de 1 a 2 mm", "B": "5 capas y un grosor de 0,02 mm", "C": "2 capas y un grosor de 3 mm", "D": "7 capas y un grosor de 0,2 a 0,3 mm"}, "answer": "D", "explanation": "Base, dos capas adhesivas, dos emulsiones y dos capas protectoras."}, {"id": "f03-6-q08", "category": "Identificación e imagen digital (CR y DR)", "question": "Según el libro, la matriz típica de TC y RM es de:", "options": {"A": "1.024 × 1.024 píxeles", "B": "64 × 64 píxeles", "C": "512 × 512 píxeles", "D": "4.096 × 4.096 píxeles"}, "answer": "C", "explanation": "Angiografía: 1.024 × 1.024; radiografía digital: entre 2.000 y 4.000 píxeles por lado."}, {"id": "f03-6-q09", "category": "Radioscopia", "question": "Según las normas de radioscopia del libro, se debe trabajar con:", "options": {"A": "Bajo kilovoltaje y alto miliamperaje", "B": "Alto kilovoltaje y alto miliamperaje", "C": "Alto kilovoltaje y bajo miliamperaje", "D": "Bajo kilovoltaje y bajo miliamperaje"}, "answer": "C", "explanation": "Así se reduce la dosis al paciente con una imagen suficiente."}, {"id": "f03-6-q10", "category": "Identificación e imagen digital (CR y DR)", "question": "En radiología digital, la imagen se valida:", "options": {"A": "Solo tras imprimirla en película láser", "B": "Siempre por el radiólogo antes de que salga el paciente", "C": "En el negatoscopio de la sala", "D": "En el monitor, antes de enviarla"}, "answer": "D", "explanation": "El técnico la acepta, la procesa si es necesario y la envía."}, {"id": "f03-6-q11", "category": "Calidad de imagen y causas de repetición", "question": "Los movimientos controlables del paciente, como los respiratorios, se evitan sobre todo:", "options": {"A": "Aumentando la distancia objeto-película", "B": "Informando al paciente", "C": "Con un foco más grueso", "D": "Alargando el tiempo de exposición"}, "answer": "B", "explanation": "La persuasión y una buena información los eliminan eficazmente durante los segundos de la exposición."}, {"id": "f03-6-q12", "category": "Pantallas de refuerzo y chasis", "question": "Según el libro, los chasis actuales se fabrican de:", "options": {"A": "Plomo laminado", "B": "Acero inoxidable", "C": "Fibra de carbono", "D": "Aluminio anodizado"}, "answer": "C", "explanation": "Los primeros chasis de aluminio están en desuso."}, {"id": "f03-6-q13", "category": "Película radiográfica, almacenamiento y procesado", "question": "Según el glosario del libro, una película «velada» es la que:", "options": {"A": "Ha recibido luz antes o después de la exposición", "B": "Ha caducado o se ha almacenado con calor excesivo", "C": "Tiene una densidad base mayor de lo normal", "D": "Se ha revelado a una temperatura demasiado baja"}, "answer": "A", "explanation": "El «velo» es la densidad debida a caducidad, calor o radiación ambiental. Ambos solo se ven tras revelar."}, {"id": "f03-6-q14", "category": "Identificación e imagen digital (CR y DR)", "question": "¿En qué sistema el técnico debe trasladar el chasis expuesto hasta un lector para obtener la imagen?", "options": {"A": "En la radiografía computarizada (CR)", "B": "En la radiografía digital directa (DR)", "C": "En la radioscopia digital con panel", "D": "En la TC multicorte"}, "answer": "A", "explanation": "En DR la imagen se lee en el propio detector."}, {"id": "f03-6-q15", "category": "Película radiográfica, almacenamiento y procesado", "question": "La película de mamografía analógica se caracteriza por tener:", "options": {"A": "Doble emulsión de grano grueso, con dos pantallas", "B": "Una emulsión sensible al infrarrojo", "C": "Doble emulsión sin pantallas de refuerzo", "D": "Una sola emulsión de grano fino, con una pantalla"}, "answer": "D", "explanation": "El grano fino y la pantalla única favorecen la nitidez."}, {"id": "f03-6-q16", "category": "Identificación e imagen digital (CR y DR)", "question": "Según el libro, una limitación del sistema CR es que:", "options": {"A": "Solo sirve para mamografía", "B": "El píxel mínimo depende del láser", "C": "Necesita revelado químico", "D": "No puede integrarse en un PACS"}, "answer": "B", "explanation": "Por eso registra peor las estructuras muy pequeñas."}, {"id": "f03-6-q17", "category": "Película radiográfica, almacenamiento y procesado", "question": "Una humedad relativa inferior al 40 % en el almacén de películas favorece:", "options": {"A": "La caducidad acelerada del revelador", "B": "Los artefactos por electricidad estática", "C": "El aumento del velo y la pérdida de contraste", "D": "La oxidación de las pantallas de refuerzo"}, "answer": "B", "explanation": "La humedad excesiva (más del 60 %) es la que aumenta el velo."}, {"id": "f03-6-q18", "category": "Radioscopia", "question": "Respecto a la radiografía, la radioscopia:", "options": {"A": "Peor imagen y más dosis", "B": "Tiene mejor calidad de imagen y da menos dosis al paciente", "C": "Tiene igual calidad pero da menos dosis", "D": "Tiene mejor resolución espacial y contraste"}, "answer": "A", "explanation": "Por eso su uso debe justificarse y limitarse al tiempo imprescindible."}, {"id": "f03-6-q19", "category": "Película radiográfica, almacenamiento y procesado", "question": "En el líquido revelador, el bromuro potásico actúa como:", "options": {"A": "Álcali", "B": "Antivelo", "C": "Reductor", "D": "Endurecedor"}, "answer": "B", "explanation": "Limita la reducción de cristales no expuestos."}, {"id": "f03-6-q20", "category": "Pantallas de refuerzo y chasis", "question": "Un golpe en un chasis puede provocar:", "options": {"A": "La aparición de fosforescencia", "B": "Entrada de luz o mal contacto", "C": "La conversión de la película en ortocromática", "D": "Un aumento de la velocidad de la pantalla"}, "answer": "B", "explanation": "Hay que tener especial cuidado con los golpes al manejarlos."}, {"id": "f03-6-q21", "category": "Radioscopia", "question": "Un intensificador tiene una pantalla de entrada de 25 cm y una de salida de 2,5 cm. Su ganancia por minificación es:", "options": {"A": "50", "B": "1.000", "C": "100", "D": "10"}, "answer": "C", "explanation": "Ganancia de minificación = (diámetro de entrada / diámetro de salida)² = (25/2,5)² = 100."}, {"id": "f03-6-q22", "category": "Calidad de imagen y causas de repetición", "question": "Respecto al kilovoltaje y el contraste de la imagen:", "options": {"A": "Al disminuir el kV aumenta el contraste", "B": "El contraste solo depende de los mAs", "C": "Al aumentar el kV aumenta el contraste", "D": "El kV no influye en el contraste"}, "answer": "A", "explanation": "A bajas energías predomina el efecto fotoeléctrico, que da más contraste."}, {"id": "f03-6-q23", "category": "Identificación e imagen digital (CR y DR)", "question": "Señale la afirmación INCORRECTA sobre las ventajas de la imagen digital:", "options": {"A": "Puede procesarse para mejorar el diagnóstico", "B": "Permite medir distancias, áreas y volúmenes", "C": "Permite técnicas de diagnóstico asistido por ordenador", "D": "Su resolución espacial siempre supera a la de la película"}, "answer": "D", "explanation": "La resolución espacial de los detectores digitales es una de sus limitaciones."}, {"id": "f03-6-q24", "category": "Pantallas de refuerzo y chasis", "question": "La placa IP de los sistemas CR está compuesta por cristales de:", "options": {"A": "Wolframato de calcio", "B": "Yoduro de cesio activado con talio", "C": "Halogenuros de plata en gelatina", "D": "Fluorobromuro de bario con europio"}, "answer": "D", "explanation": "Forma una capa de 0,3 a 0,4 mm sobre una base de plástico negro."}, {"id": "f03-6-q25", "category": "Calidad de imagen y causas de repetición", "question": "Según el glosario del libro, el contraste inherente depende de:", "options": {"A": "El espesor, la densidad y el Z", "B": "El tiempo de revelado", "C": "El kilovoltaje seleccionado", "D": "El tipo de película utilizada"}, "answer": "A", "explanation": "Es el contraste propio de la región radiografiada."}]}, {"id": "f03-7", "temaNum": 3, "temaLabel": "Cap. 3", "tema": "Procesado y tratamiento de la imagen en radiología convencional", "group": "Bloque 3.1 · Película, pantallas, chasis, imagen digital, radioscopia y calidad", "short": "Test 7", "title": "Cap. 3 · Procesado y tratamiento de la imagen en radiología convencional · Test 7 de 8", "subtitle": "Arán, Fundamentos físicos y equipos · Cap. 3: 8 tests de 25 preguntas · Película radiográfica, almacenamiento y procesado, Pantallas de refuerzo y chasis, Identificación e imagen digital (CR y DR), Radioscopia, Calidad de imagen y causas de repetición · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos Arán", "questions": [{"id": "f03-7-q01", "category": "Película radiográfica, almacenamiento y procesado", "question": "Según el libro, la caducidad de una película en condiciones óptimas es de:", "options": {"A": "Cinco años, sin recomendación de uso", "B": "Un mes, y conviene usarla en 48 horas", "C": "Un año, aunque conviene usarla en unos 45 días", "D": "Seis meses, y conviene usarla en una semana"}, "answer": "C", "explanation": "El tiempo de almacenamiento también modifica las características de la película."}, {"id": "f03-7-q02", "category": "Película radiográfica, almacenamiento y procesado", "question": "La capa más externa de cada cara de la película es:", "options": {"A": "La capa adhesiva de unión a la base", "B": "Una capa reflectora de dióxido de titanio", "C": "Una capa protectora de gelatina pura", "D": "Una lámina fina de plomo"}, "answer": "C", "explanation": "Protege la emulsión de arañazos y presión."}, {"id": "f03-7-q03", "category": "Identificación e imagen digital (CR y DR)", "question": "Según el libro, la imagen analógica representa las estructuras mediante:", "options": {"A": "Un número finito de niveles de gris", "B": "Una escala continua de grises", "C": "Una serie de bits por píxel", "D": "Una matriz de píxeles"}, "answer": "B", "explanation": "La digitalización la descompone en píxeles con valores discretos."}, {"id": "f03-7-q04", "category": "Calidad de imagen y causas de repetición", "question": "Si al realizar una radiografía se aumenta la distancia foco-película de 100 a 150 cm, para mantener la misma exposición en el receptor hay que multiplicar los mAs por:", "options": {"A": "1,5", "B": "2,25", "C": "3", "D": "0,44"}, "answer": "B", "explanation": "Ley del inverso del cuadrado: (150/100)² = 2,25."}, {"id": "f03-7-q05", "category": "Radioscopia", "question": "Según el libro, ¿en qué momento NO debe usarse la radioscopia?", "options": {"A": "Mientras se observa el tránsito del bario", "B": "Durante la fase de llenado con contraste", "C": "Para centrar al paciente", "D": "Durante la colocación de un catéter"}, "answer": "C", "explanation": "El tiempo de radioscopia debe limitarse a lo imprescindible."}, {"id": "f03-7-q06", "category": "Pantallas de refuerzo y chasis", "question": "La velocidad o eficiencia de conversión de una pantalla de refuerzo es:", "options": {"A": "El tiempo que tarda en emitir luz tras la exposición", "B": "El número de cristales por centímetro cuadrado", "C": "El porcentaje de energía que pasa a luz", "D": "La capacidad de distinguir dos objetos próximos"}, "answer": "C", "explanation": "La otra propiedad principal es el poder de resolución."}, {"id": "f03-7-q07", "category": "Película radiográfica, almacenamiento y procesado", "question": "La latitud de una película es:", "options": {"A": "La rapidez con que se procesa", "B": "El tamaño medio de sus cristales de plata", "C": "El número de capas que la componen", "D": "El margen útil de exposición"}, "answer": "D", "explanation": "Una película de amplia latitud registra una gama extensa de exposiciones y de grises."}, {"id": "f03-7-q08", "category": "Película radiográfica, almacenamiento y procesado", "question": "Las películas de vídeo o de monitor, usadas en impresoras láser:", "options": {"A": "Necesitan luz ultravioleta para impresionarse", "B": "Son de doble emulsión y sensibles a la luz verde", "C": "Se impresionan con rayos X dentro de un chasis", "D": "Se impresionan con infrarrojos"}, "answer": "D", "explanation": "Sirven para imprimir en película imágenes digitales de TC, RM, US o radiografía digital."}, {"id": "f03-7-q09", "category": "Identificación e imagen digital (CR y DR)", "question": "Un mal mantenimiento del lector de placas CR puede producir:", "options": {"A": "Líneas en la imagen", "B": "Una imagen con exceso de contraste", "C": "La pérdida de los datos del paciente", "D": "Un aumento de la dosis al paciente"}, "answer": "A", "explanation": "También el desgaste de las IP por el uso produce artefactos."}, {"id": "f03-7-q10", "category": "Identificación e imagen digital (CR y DR)", "question": "¿Qué tecnología de panel plano convierte los rayos X directamente en carga eléctrica, sin pasar por luz?", "options": {"A": "El yoduro de cesio con silicio amorfo", "B": "El selenio amorfo", "C": "El fluorobromuro de bario con europio", "D": "El oxisulfuro de gadolinio"}, "answer": "B", "explanation": "Es la conversión directa. El CsI/a-Si es indirecto: primero luz y luego carga."}, {"id": "f03-7-q11", "category": "Pantallas de refuerzo y chasis", "question": "A diferencia de una pantalla de refuerzo, el fósforo de la placa IP:", "options": {"A": "Almacena la energía", "B": "No interacciona con los rayos X", "C": "Emite instantáneamente toda la luz", "D": "Solo funciona con película"}, "answer": "A", "explanation": "Por eso se llama lámina doblemente estimulable."}, {"id": "f03-7-q12", "category": "Identificación e imagen digital (CR y DR)", "question": "En el marcado de la angulación del tubo, la sigla «Cc» indica una incidencia:", "options": {"A": "Lateromedial", "B": "Mediolateral", "C": "Caudocraneal", "D": "Craneocaudal"}, "answer": "D", "explanation": "La C mayúscula es craneal y la minúscula caudal; una incidencia caudocraneal se marca «cC»."}, {"id": "f03-7-q13", "category": "Identificación e imagen digital (CR y DR)", "question": "Según el libro, ¿qué modalidad usa matrices típicas de entre 2.000 y 4.000 píxeles por lado?", "options": {"A": "La tomografía computarizada", "B": "La resonancia magnética", "C": "La radiografía digital", "D": "La medicina nuclear"}, "answer": "C", "explanation": "TC y RM: 512 × 512; angiografía: 1.024 × 1.024."}, {"id": "f03-7-q14", "category": "Calidad de imagen y causas de repetición", "question": "Según el glosario del libro, en la percepción de un detalle intervienen:", "options": {"A": "Solo su tamaño", "B": "Su contraste y su nitidez", "C": "Solo la latitud de la película", "D": "El número de historia del paciente"}, "answer": "B", "explanation": "El detalle es el objeto de mínimo tamaño que se puede percibir."}, {"id": "f03-7-q15", "category": "Identificación e imagen digital (CR y DR)", "question": "Según el libro, la radiografía convencional supone aproximadamente qué parte de la actividad de un servicio de radiología:", "options": {"A": "Un 75 %", "B": "Un 10 %", "C": "Un 25 %", "D": "Un 95 %"}, "answer": "A", "explanation": "De ahí la importancia de digitalizarla."}, {"id": "f03-7-q16", "category": "Radioscopia", "question": "Algunos equipos de radiología digital directa con panel plano pueden hacer radioscopia porque:", "options": {"A": "Incorporan un intensificador de imagen", "B": "Revelan la imagen en tiempo real", "C": "Usan placas IP de lectura rápida", "D": "Producen varias imágenes por segundo"}, "answer": "D", "explanation": "Hacen la función del intensificador."}, {"id": "f03-7-q17", "category": "Calidad de imagen y causas de repetición", "question": "¿Qué combinación favorece la máxima nitidez?", "options": {"A": "Foco pequeño, DFP larga y objeto pegado", "B": "Foco grande, distancia foco-película corta y objeto alejado", "C": "Foco pequeño, distancia corta y tiempo largo", "D": "Foco grande, distancia larga y tiempo largo"}, "answer": "A", "explanation": "Una distancia foco-película larga puede compensar parte del efecto del tamaño del foco."}, {"id": "f03-7-q18", "category": "Calidad de imagen y causas de repetición", "question": "La radiación dispersa empeora la imagen porque:", "options": {"A": "Añade densidad que no aporta información", "B": "Reduce la dosis que llega al detector", "C": "Elimina el moteado cuántico", "D": "Mejora la nitidez de los bordes"}, "answer": "A", "explanation": "Aparece como un velo que reduce el contraste."}, {"id": "f03-7-q19", "category": "Calidad de imagen y causas de repetición", "question": "Según el glosario del libro, el contraste de escala corta:", "options": {"A": "No depende del kilovoltaje", "B": "Tiene muchos tonos de gris y se obtiene con bajo kilovoltaje", "C": "Tiene pocos tonos de gris y se obtiene con bajo kilovoltaje", "D": "Tiene muchos tonos de gris y se obtiene con alto kilovoltaje"}, "answer": "C", "explanation": "La escala larga, con muchos grises, se obtiene con alto kilovoltaje."}, {"id": "f03-7-q20", "category": "Película radiográfica, almacenamiento y procesado", "question": "En el revelador, el álcali (hidróxido sódico, carbonato o borato) sirve para:", "options": {"A": "Reducir la plata a plata metálica", "B": "Endurecer la gelatina", "C": "Evitar la oxidación de los reductores", "D": "Regular los iones hidrógeno"}, "answer": "D", "explanation": "La oxidación la previene el preservador."}, {"id": "f03-7-q21", "category": "Película radiográfica, almacenamiento y procesado", "question": "Según el libro, las características que definen una película radiográfica son contraste, nitidez, latitud, sensibilidad y:", "options": {"A": "Flexibilidad", "B": "Espectro", "C": "Resistencia", "D": "Grosor"}, "answer": "B", "explanation": "El espectro indica a qué luz (azul o verde) es sensible la película."}, {"id": "f03-7-q22", "category": "Radioscopia", "question": "En la radioscopia digital con intensificador:", "options": {"A": "No se utiliza ningún monitor", "B": "Se sustituye el intensificador por una película", "C": "La imagen se obtiene leyendo una placa IP", "D": "La señal de vídeo se digitaliza"}, "answer": "D", "explanation": "Algunos paneles planos también pueden hacer varias imágenes por segundo y sustituir al intensificador."}, {"id": "f03-7-q23", "category": "Pantallas de refuerzo y chasis", "question": "Las pantallas compensadas, con zonas de distinta velocidad, se usan en:", "options": {"A": "Estudios telemétricos", "B": "Radiografías dentales intraorales", "C": "Mamografías de magnificación", "D": "Radiografías de tórax en decúbito"}, "answer": "A", "explanation": "Homogeneizan la densidad cuando hay mucha diferencia de espesor entre zonas."}, {"id": "f03-7-q24", "category": "Pantallas de refuerzo y chasis", "question": "Los chasis para sistemas de luz día disponen de:", "options": {"A": "Una sola pantalla de refuerzo", "B": "Una ventanilla posterior", "C": "Una rejilla antidifusora fija", "D": "Una cara anterior de plomo"}, "answer": "B", "explanation": "Permite imprimir los datos del paciente en la película."}, {"id": "f03-7-q25", "category": "Pantallas de refuerzo y chasis", "question": "Según el glosario del libro, la «línea verde» es:", "options": {"A": "La combinación de película azul y pantallas de wolframato", "B": "Una marca de identificación en el chasis", "C": "Película ortocromática con pantalla verde", "D": "Un artefacto por exceso de revelado"}, "answer": "C", "explanation": "La «línea azul» combina película sensible al azul con pantallas que emiten luz azul."}]}, {"id": "f03-8", "temaNum": 3, "temaLabel": "Cap. 3", "tema": "Procesado y tratamiento de la imagen en radiología convencional", "group": "Bloque 3.1 · Película, pantallas, chasis, imagen digital, radioscopia y calidad", "short": "Test 8", "title": "Cap. 3 · Procesado y tratamiento de la imagen en radiología convencional · Test 8 de 8", "subtitle": "Arán, Fundamentos físicos y equipos · Cap. 3: 8 tests de 25 preguntas · Película radiográfica, almacenamiento y procesado, Pantallas de refuerzo y chasis, Identificación e imagen digital (CR y DR), Radioscopia, Calidad de imagen y causas de repetición · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Fundamentos físicos Arán", "questions": [{"id": "f03-8-q01", "category": "Calidad de imagen y causas de repetición", "question": "En pediatría, para reducir la borrosidad cinética conviene:", "options": {"A": "Usar tiempos muy cortos e inmovilizar", "B": "Aumentar la distancia objeto-película", "C": "Usar siempre el foco fino", "D": "Alargar el tiempo con mAs bajos"}, "answer": "A", "explanation": "Los niños se mueven con facilidad; la inmovilización adecuada también evita repeticiones."}, {"id": "f03-8-q02", "category": "Película radiográfica, almacenamiento y procesado", "question": "Para duplicar una radiografía en película de copia:", "options": {"A": "Se expone a rayos X junto al original en un chasis", "B": "Se expone a luz ultravioleta bajo el original", "C": "Se impresiona con un láser infrarrojo", "D": "Se copia por contacto sin necesidad de revelado"}, "answer": "B", "explanation": "La película de duplicación es de una sola emulsión y requiere revelado."}, {"id": "f03-8-q03", "category": "Identificación e imagen digital (CR y DR)", "question": "Según el libro, ¿qué modalidades adquieren directamente los datos en forma de matriz digital?", "options": {"A": "La radioscopia con pantalla fluorescente", "B": "La mamografía analógica de contacto", "C": "RM, TC, angiografía digital y ecografía", "D": "La radiografía con pantalla y película"}, "answer": "C", "explanation": "En la radiología simple clásica, en cambio, el soporte era analógico (pantalla y película)."}, {"id": "f03-8-q04", "category": "Identificación e imagen digital (CR y DR)", "question": "Una imagen con 8 bits por píxel puede representar:", "options": {"A": "8 niveles de gris", "B": "256 niveles de gris", "C": "1.024 niveles de gris", "D": "65.536 niveles de gris"}, "answer": "B", "explanation": "2⁸ = 256: del 0 (negro) al 255 (blanco)."}, {"id": "f03-8-q05", "category": "Calidad de imagen y causas de repetición", "question": "Una película de alto contraste amplifica el contraste inherente siempre que se use:", "options": {"A": "Una pantalla compensada", "B": "Un kilovoltaje bajo", "C": "Un kilovoltaje alto con pocos mAs", "D": "Un revelado más largo de lo indicado"}, "answer": "B", "explanation": "Es el caso de la mamografía."}, {"id": "f03-8-q06", "category": "Pantallas de refuerzo y chasis", "question": "El poder de resolución de una pantalla de refuerzo depende sobre todo de:", "options": {"A": "El color de la capa protectora", "B": "El tipo de cierre del chasis", "C": "El tamaño de los cristales de fósforo", "D": "El grosor de la base de poliéster"}, "answer": "C", "explanation": "Cristales más pequeños dan más resolución pero menos velocidad."}, {"id": "f03-8-q07", "category": "Película radiográfica, almacenamiento y procesado", "question": "Las películas radiográficas deben manipularse:", "options": {"A": "Con guantes de látex empolvados", "B": "Con pinzas metálicas para no tocarlas", "C": "A plena luz si se hace con rapidez", "D": "En el cuarto oscuro y con manos limpias"}, "answer": "D", "explanation": "Nunca se deben doblar ni arañar con las uñas, para evitar artefactos."}, {"id": "f03-8-q08", "category": "Película radiográfica, almacenamiento y procesado", "question": "La gelatina de la emulsión debe ser transparente y porosa para:", "options": {"A": "Dejar pasar los líquidos de procesado", "B": "Evitar que la película se doble en la procesadora", "C": "Absorber los fotones de rayos X dispersos", "D": "Reflejar la luz de las pantallas hacia la base"}, "answer": "A", "explanation": "Sirve de soporte físico para repartir uniformemente los cristales."}, {"id": "f03-8-q09", "category": "Calidad de imagen y causas de repetición", "question": "Para mantener la densidad de una radiografía, un aumento del kilovoltaje de un 15 % equivale aproximadamente a:", "options": {"A": "Multiplicar los mAs por cuatro", "B": "Duplicar los mAs", "C": "Reducir los mAs a la mitad", "D": "Mantener los mismos mAs"}, "answer": "B", "explanation": "Es la regla del 15 %: +15 % de kV permite reducir los mAs a la mitad con densidad similar (pregunta del examen de Osasunbidea de 2023)."}, {"id": "f03-8-q10", "category": "Pantallas de refuerzo y chasis", "question": "La cara anterior del chasis, que se orienta hacia el haz:", "options": {"A": "Contiene la rejilla antidifusora", "B": "Es la que lleva la ventanilla de identificación", "C": "Está hecha de materiales de atenuación muy baja", "D": "Lleva un recubrimiento interno de plomo"}, "answer": "C", "explanation": "La cara posterior es la que incorpora el plomo."}, {"id": "f03-8-q11", "category": "Película radiográfica, almacenamiento y procesado", "question": "El componente principal del líquido fijador es:", "options": {"A": "El bromuro potásico", "B": "El carbonato sódico", "C": "La hidroquinona", "D": "El hiposulfito sódico"}, "answer": "D", "explanation": "Forma un complejo estable con la plata de los cristales no revelados. El fijador también lleva un endurecedor de la gelatina."}, {"id": "f03-8-q12", "category": "Pantallas de refuerzo y chasis", "question": "Según el libro, la limpieza de las pantallas de refuerzo debe hacerse:", "options": {"A": "Después de cada exposición", "B": "Al menos una vez a la semana, o al ver suciedad", "C": "Solo cuando se sustituyen por otras nuevas", "D": "Una vez al año, durante el control de calidad"}, "answer": "B", "explanation": "Con el producto del fabricante o con un paño húmedo y jabón neutro, dejándolas secar abiertas y en vertical."}, {"id": "f03-8-q13", "category": "Pantallas de refuerzo y chasis", "question": "Según el libro, para sustituir una pantalla de refuerzo hay que:", "options": {"A": "Retirarla desde una esquina, con el chasis abierto", "B": "Despegarla con agua caliente dentro de la procesadora", "C": "Enviar el chasis completo al fabricante", "D": "Deslizarla por una ranura con el chasis cerrado"}, "answer": "A", "explanation": "Después se limpian los restos de pegamento y la nueva se coloca sin presionar."}, {"id": "f03-8-q14", "category": "Identificación e imagen digital (CR y DR)", "question": "En la placa IP, la imagen latente queda almacenada en forma de:", "options": {"A": "Plata metálica en la emulsión", "B": "Calor acumulado en los cristales", "C": "Electrones atrapados en el fósforo", "D": "Carga en los condensadores de cada píxel"}, "answer": "C", "explanation": "El láser libera esos electrones, que emiten luz al volver a la banda de valencia."}, {"id": "f03-8-q15", "category": "Calidad de imagen y causas de repetición", "question": "Con una distancia foco-película de 100 cm y una distancia foco-objeto de 80 cm, la magnificación del objeto es:", "options": {"A": "2", "B": "1,8", "C": "0,8", "D": "1,25"}, "answer": "D", "explanation": "M = DFP / DFO = 100 / 80 = 1,25 (un 25 % más grande)."}, {"id": "f03-8-q16", "category": "Película radiográfica, almacenamiento y procesado", "question": "El revelado consiste químicamente en:", "options": {"A": "Disolver los cristales que no se han expuesto", "B": "Endurecer la gelatina de la emulsión", "C": "Eliminar los restos de fijador con agua", "D": "Reducir los iones de plata a plata metálica"}, "answer": "D", "explanation": "Se añade un electrón al Ag⁺ y se forma Ag. Disolver los cristales no revelados es función del fijador."}, {"id": "f03-8-q17", "category": "Radioscopia", "question": "Según el libro, la resolución de la imagen radioscópica respecto a la radiográfica es:", "options": {"A": "Unas diez veces mayor", "B": "Igual", "C": "Unas diez veces menor", "D": "Unas cien veces mayor"}, "answer": "C", "explanation": "El contraste también es inferior."}, {"id": "f03-8-q18", "category": "Pantallas de refuerzo y chasis", "question": "En la placa IP, los rayos X hacen que los electrones:", "options": {"A": "Bajen a niveles de menor energía", "B": "Escapen del fósforo y se pierdan", "C": "Se combinen con la plata y formen plata metálica", "D": "Pasen a la banda de conducción y queden atrapados"}, "answer": "D", "explanation": "No pueden volver por sí solos a la banda de valencia hasta que el láser los estimula."}, {"id": "f03-8-q19", "category": "Identificación e imagen digital (CR y DR)", "question": "En el procedimiento de trabajo con CR, tras retirar el chasis expuesto, el siguiente paso es:", "options": {"A": "Identificarlo con los datos del paciente", "B": "Revelarlo en la procesadora", "C": "Borrarlo con luz intensa", "D": "Archivarlo en el PACS sin leer"}, "answer": "A", "explanation": "Luego se introduce en la digitalizadora, se valida la imagen y el chasis sale leído y borrado."}, {"id": "f03-8-q20", "category": "Radioscopia", "question": "Si en radioscopia se aumenta la ganancia automática para tener más brillo:", "options": {"A": "Aumenta la dosis que recibe el paciente", "B": "Solo cambia el contraste del monitor", "C": "Disminuye la dosis que recibe el paciente", "D": "Mejora la resolución sin afectar a la dosis"}, "answer": "A", "explanation": "El sistema compensa elevando el kV y los mA."}, {"id": "f03-8-q21", "category": "Identificación e imagen digital (CR y DR)", "question": "Según el libro, el ordenador de un equipo de radiología digital directa es básicamente:", "options": {"A": "Un servidor de almacenamiento masivo del PACS", "B": "Un lector láser de placas de fósforo", "C": "Una procesadora automática de película", "D": "Un PC con tarjeta de red para el PACS"}, "answer": "D", "explanation": "Controla y gestiona la adquisición de las imágenes que llegan del detector."}, {"id": "f03-8-q22", "category": "Identificación e imagen digital (CR y DR)", "question": "En la tomografía lineal en placa (no confundir con la TC) debe marcarse:", "options": {"A": "El ángulo del ánodo", "B": "El número de historia clínica", "C": "El nivel de corte en profundidad", "D": "El tiempo tras el contraste"}, "answer": "C", "explanation": "Por ejemplo, «8 cm»."}, {"id": "f03-8-q23", "category": "Calidad de imagen y causas de repetición", "question": "Según el libro, ¿cuál es la causa más frecuente de repetición en radiología analógica?", "options": {"A": "La sobreexposición o la subexposición", "B": "Los errores de posicionamiento", "C": "Los artefactos metálicos", "D": "Los defectos de la procesadora"}, "answer": "A", "explanation": "Por errores al estimar la distancia foco-película o la corpulencia del paciente."}, {"id": "f03-8-q24", "category": "Radioscopia", "question": "Según el libro, el reloj del equipo de radioscopia debe:", "options": {"A": "Apagar el equipo al cabo de 1 minuto", "B": "Avisar a los 5 min y seguir hasta reiniciarlo", "C": "Avisar solo al final de la jornada", "D": "Contar únicamente el tiempo de grafía"}, "answer": "B", "explanation": "Sirve también de contador total a lo largo de la jornada."}, {"id": "f03-8-q25", "category": "Película radiográfica, almacenamiento y procesado", "question": "Según el libro, ¿para qué exploración se elige típicamente una película de amplia latitud?", "options": {"A": "La mamografía", "B": "Las manos", "C": "Los senos paranasales", "D": "El tórax"}, "answer": "D", "explanation": "Amplia latitud, alta velocidad y bajo contraste = tórax."}]}];
+
+let activeExamIndex = 0;
+let state = null;
+
+function $(sel){ return document.querySelector(sel); }
+function $all(sel){ return Array.from(document.querySelectorAll(sel)); }
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function showScreen(id){
+  $all('.screen').forEach(s=>s.classList.remove('active'));
+  $('#'+id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+
+const openTemas = new Set();
+const STORE_KEY = 'fundfis-aran-c03-ultimo-test';
+try{
+  const saved = localStorage.getItem(STORE_KEY);
+  const k = EXAM_BANK.findIndex(e=>e.id===saved);
+  if(k >= 0) activeExamIndex = k;
+}catch(e){}
+openTemas.add(EXAM_BANK[activeExamIndex].temaNum);
+
+function renderPicker(){
+  const wrap = $('#examPills');
+  wrap.innerHTML = '';
+  const temas = [];
+  EXAM_BANK.forEach((ex, i)=>{
+    let t = temas.find(x=>x.num===ex.temaNum);
+    if(!t){ t = {num:ex.temaNum, label:ex.temaLabel, name:ex.tema, groups:[], n:0}; temas.push(t); }
+    let g = t.groups.find(x=>x.key===ex.group);
+    if(!g){ g = {key:ex.group, items:[]}; t.groups.push(g); }
+    g.items.push(i); t.n++;
+  });
+  const active = EXAM_BANK[activeExamIndex];
+  temas.forEach(t=>{
+    const d = document.createElement('details');
+    d.className = 'tema' + (t.num===active.temaNum ? ' has-active' : '');
+    d.open = openTemas.has(t.num);
+    d.addEventListener('toggle', ()=>{ if(d.open) openTemas.add(t.num); else openTemas.delete(t.num); });
+    const s = document.createElement('summary');
+    s.innerHTML = '<span class="tema-num">' + escapeHtml(t.label || ('Tema ' + t.num)) + '</span><span class="tema-name">' + escapeHtml(t.name) + '</span><span class="tema-count">' + t.groups.length + (t.groups.length===1?' bloque · ':' bloques · ') + t.n + ' tests</span>';
+    d.appendChild(s);
+    t.groups.forEach(g=>{
+      const row = document.createElement('div');
+      row.className = 'group-row';
+      const lab = document.createElement('span');
+      lab.className = 'group-label';
+      const gm = /^(?:Bloque\s+)?(\d+(?:\.\d+)?)\s*(?:·\s*(.+))?$/.exec(g.key);
+      lab.textContent = gm ? gm[1] : g.key;
+      row.appendChild(lab);
+      const body = document.createElement('div');
+      body.className = 'group-body';
+      if(gm && gm[2]){
+        const nm = document.createElement('div');
+        nm.className = 'group-name';
+        nm.textContent = gm[2];
+        body.appendChild(nm);
+      }
+      const pills = document.createElement('div');
+      pills.className = 'pill-row';
+      g.items.forEach(i=>{
+        const p = document.createElement('div');
+        p.className = 'pill' + (i===activeExamIndex ? ' selected' : '');
+        p.textContent = EXAM_BANK[i].short;
+        p.title = EXAM_BANK[i].title;
+        p.onclick = ()=>{
+          activeExamIndex = i;
+          try{ localStorage.setItem(STORE_KEY, EXAM_BANK[i].id); }catch(e){}
+          initSetup();
+          const target = document.querySelector('#setupTitle');
+          if(target && target.scrollIntoView) target.closest('.card').scrollIntoView({behavior:'smooth', block:'start'});
+        };
+        pills.appendChild(p);
+      });
+      body.appendChild(pills);
+      row.appendChild(body);
+      d.appendChild(row);
+    });
+    wrap.appendChild(d);
+  });
+}
+
+/* ---------------- Setup screen ---------------- */
+function initSetup(){
+  const examPickerCard = $('#examPickerCard');
+  if(EXAM_BANK.length > 1){
+    examPickerCard.style.display = 'block';
+    renderPicker();
+  } else {
+    examPickerCard.style.display = 'none';
+  }
+
+  const exam = EXAM_BANK[activeExamIndex];
+  $('#examBrand').textContent = exam.brand || 'Técnico/a Radiodiagnóstico';
+  $('#examTitleText').textContent = exam.title;
+  $('#examSubtitleText').textContent = exam.subtitle || '';
+  $('#setupTitle').textContent = exam.title;
+  $('#setupSubtitle').textContent = exam.subtitle || 'Configura tu sesión de práctica antes de empezar.';
+  $('#statTotal').textContent = exam.questions.length;
+  const cats = new Set(exam.questions.map(q=>q.category));
+  $('#statCats').textContent = cats.size;
+  const optCounts = new Set(exam.questions.map(q=>Object.keys(q.options).length));
+  $('#statOpts').textContent = optCounts.size === 1 ? [...optCounts][0] : [...optCounts].sort().join('/');
+
+  const counts = [10, 25, 50, exam.questions.length];
+  const uniqCounts = Array.from(new Set(counts)).filter(n=>n<=exam.questions.length);
+  const pillRow = $('#countPills');
+  pillRow.innerHTML = '';
+  let selectedCount = exam.questions.length;
+  uniqCounts.forEach(n=>{
+    const p = document.createElement('div');
+    p.className = 'pill' + (n===selectedCount ? ' selected':'');
+    p.textContent = (n===exam.questions.length) ? 'Todas (' + n + ')' : n;
+    p.dataset.n = n;
+    p.onclick = ()=>{
+      $all('#countPills .pill').forEach(el=>el.classList.remove('selected'));
+      p.classList.add('selected');
+      pillRow.dataset.selected = n;
+    };
+    pillRow.appendChild(p);
+  });
+  pillRow.dataset.selected = selectedCount;
+
+  $all('.toggle-opt').forEach(t=>{
+    t.onclick = ()=>{
+      $all('.toggle-opt').forEach(x=>x.classList.remove('selected'));
+      t.classList.add('selected');
+      $('#modeToggle').dataset.mode = t.dataset.mode;
+    };
+  });
+  if(!$('#modeToggle').dataset.mode) $('#modeToggle').dataset.mode = 'study';
+
+  $('#startBtn').onclick = ()=>{
+    const n = parseInt(pillRow.dataset.selected, 10);
+    const mode = $('#modeToggle').dataset.mode;
+    const doShuffleQ = $('#shuffleQ').checked;
+    const doShuffleA = $('#shuffleA').checked;
+    startExam(exam, n, mode, doShuffleQ, doShuffleA);
+  };
+}
+
+/* ---------------- Build exam state ---------------- */
+function buildQuestions(exam, n, doShuffleQ, doShuffleA){
+  let pool = exam.questions.slice();
+  if(doShuffleQ) pool = shuffle(pool);
+  pool = pool.slice(0, n);
+
+  return pool.map(q=>{
+    const letters = Object.keys(q.options);
+    let order = letters.slice();
+    if(doShuffleA){
+      order = shuffle(order);
+      const isAnchor = L => /^(todas|ninguna)\b/i.test(q.options[L]);
+      order = order.filter(L=>!isAnchor(L)).concat(order.filter(isAnchor));
+    }
+    const options = order.map((L,i) => ({ letter:L, display:'ABCDEFGH'[i] || L, text:q.options[L] }));
+    return {
+      id:q.id,
+      category:q.category,
+      question:q.question,
+      options: options,
+      correctOriginalLetter: q.answer,
+      explanation: q.explanation || '',
+      selected: null,
+      flagged: false
+    };
+  });
+}
+
+function startExam(exam, n, mode, doShuffleQ, doShuffleA){
+  state = {
+    exam,
+    mode,
+    questions: buildQuestions(exam, n, doShuffleQ, doShuffleA),
+    current: 0
+  };
+  $('#headerReadout').style.display = 'block';
+  $('#progressTrack').style.display = 'block';
+  renderQuestion();
+  showScreen('screen-quiz');
+}
+
+/* ---------------- Quiz screen ---------------- */
+function renderQuestion(){
+  const total = state.questions.length;
+  const idx = state.current;
+  const q = state.questions[idx];
+
+  $('#readoutValue').textContent = 'Q ' + String(idx+1).padStart(3,'0') + '/' + String(total).padStart(3,'0');
+  $('#readoutLabel').textContent = state.mode === 'study' ? 'modo estudio' : 'modo examen';
+  $('#progressFill').style.width = (((idx)/total)*100) + '%';
+
+  $('#qCategory').textContent = q.category;
+  $('#qText').textContent = q.question;
+
+  $('#flagBtn').classList.toggle('flagged', q.flagged);
+  $('#flagLabel').textContent = q.flagged ? 'Marcada' : 'Marcar';
+  $('#flagBtn').onclick = ()=>{ q.flagged = !q.flagged; renderQuestion(); };
+
+  const optWrap = $('#qOptions');
+  optWrap.innerHTML = '';
+  const feedback = $('#feedbackLine');
+  feedback.innerHTML = '';
+
+  const answered = q.selected !== null;
+  const revealNow = state.mode === 'study' && answered;
+
+  q.options.forEach(opt=>{
+    const row = document.createElement('button');
+    row.className = 'option';
+    row.type = 'button';
+
+    const isSelected = q.selected === opt.letter;
+    const isCorrectOpt = opt.letter === q.correctOriginalLetter;
+
+    if(revealNow){
+      row.classList.add('disabled');
+      if(isCorrectOpt) row.classList.add('correct');
+      else if(isSelected && !isCorrectOpt) row.classList.add('incorrect');
+      else row.classList.add('dim');
+    } else if(isSelected){
+      row.classList.add('selected');
+    }
+
+    row.innerHTML = '<span class="option-badge">'+opt.display+'</span><span>'+escapeHtml(opt.text)+'</span>';
+
+    row.onclick = ()=>{
+      if(state.mode === 'study' && q.selected !== null) return;
+      q.selected = opt.letter;
+      renderQuestion();
+    };
+    optWrap.appendChild(row);
+  });
+
+  if(revealNow){
+    const correct = q.selected === q.correctOriginalLetter;
+    let html = '<div class="feedback-line ' + (correct?'good':'bad') + '">' +
+      (correct ? '✓ Correcto.' : '✕ Incorrecto — la respuesta correcta es la ' + q.options.find(o=>o.letter===q.correctOriginalLetter).display + '.') +
+      '</div>';
+    if(q.explanation){
+      html += '<div class="explain-box"><span class="explain-label">Explicación</span>' + escapeHtml(q.explanation) + '</div>';
+    }
+    feedback.innerHTML = html;
+  }
+
+  $('#prevBtn').disabled = idx === 0;
+  $('#prevBtn').onclick = ()=>{ state.current = Math.max(0, idx-1); renderQuestion(); };
+
+  const isLast = idx === total-1;
+  $('#nextBtn').textContent = isLast ? 'Finalizar →' : 'Siguiente →';
+  $('#nextBtn').onclick = ()=>{
+    if(isLast){ finishExam(); }
+    else { state.current = Math.min(total-1, idx+1); renderQuestion(); }
+  };
+
+  renderDots();
+}
+
+function renderDots(){
+  const wrap = $('#navDots');
+  wrap.innerHTML = '';
+  state.questions.forEach((q,i)=>{
+    const d = document.createElement('div');
+    d.className = 'nav-dot' +
+      (i===state.current ? ' current':'') +
+      (q.flagged ? ' flagged': (q.selected!==null ? ' answered':''));
+    d.title = 'Pregunta ' + (i+1);
+    d.style.cursor='pointer';
+    d.onclick = ()=>{ state.current = i; renderQuestion(); };
+    wrap.appendChild(d);
+  });
+}
+
+function escapeHtml(s){
+  const div = document.createElement('div');
+  div.textContent = s;
+  return div.innerHTML;
+}
+
+/* ---------------- Results screen ---------------- */
+function finishExam(){
+  const qs = state.questions;
+  const total = qs.length;
+  let good=0, bad=0, skip=0;
+  const byCat = {};
+
+  qs.forEach(q=>{
+    if(!byCat[q.category]) byCat[q.category] = {good:0,total:0};
+    byCat[q.category].total++;
+    if(q.selected === null) skip++;
+    else if(q.selected === q.correctOriginalLetter){ good++; byCat[q.category].good++; }
+    else bad++;
+  });
+
+  const pct = Math.round((good/total)*100);
+  $('#scoreBig').innerHTML = pct + '<span>%</span>';
+  $('#countGood').textContent = good;
+  $('#countBad').textContent = bad;
+  $('#countSkip').textContent = skip;
+  $('#reportExamTitle').textContent = state.exam.title;
+  $('#reportDate').textContent = 'Informe de resultados · ' + total + ' preguntas · modo ' + (state.mode==='study'?'estudio':'examen');
+
+  const bd = $('#breakdownList');
+  bd.innerHTML = '';
+  Object.keys(byCat).sort((a,b)=>byCat[b].total-byCat[a].total).forEach(cat=>{
+    const c = byCat[cat];
+    const pctCat = Math.round((c.good/c.total)*100);
+    const row = document.createElement('div');
+    row.className = 'breakdown-row';
+    row.innerHTML =
+      '<div class="breakdown-label">'+escapeHtml(cat)+'</div>' +
+      '<div class="breakdown-bar-track"><div class="breakdown-bar-fill" style="width:'+pctCat+'%"></div></div>' +
+      '<div class="breakdown-frac">'+c.good+'/'+c.total+'</div>';
+    bd.appendChild(row);
+  });
+
+  const reviewWrap = $('#reviewList');
+  reviewWrap.innerHTML = '';
+  const missed = qs.filter(q=>q.selected !== q.correctOriginalLetter);
+  $('#reviewEmptyNote').style.display = missed.length ? 'none' : 'block';
+  missed.forEach((q,i)=>{
+    const selOpt = q.selected ? q.options.find(o=>o.letter===q.selected) : null;
+    const yourText = selOpt ? (selOpt.display + '. ' + selOpt.text) : '(sin responder)';
+    const correctOpt = q.options.find(o=>o.letter===q.correctOriginalLetter);
+    const correctText = correctOpt.display + '. ' + correctOpt.text;
+    const item = document.createElement('div');
+    item.className = 'review-item';
+    item.innerHTML =
+      '<div class="review-q"><span class="review-num">'+(i+1)+'.</span>'+escapeHtml(q.question)+'</div>' +
+      '<div class="review-answers">' +
+        '<div class="wrong">Tu respuesta: '+escapeHtml(yourText)+'</div>' +
+        '<div class="right">Correcta: '+escapeHtml(correctText)+'</div>' +
+      '</div>' +
+      (q.explanation ? '<div class="review-explain"><b>Explicación:</b> '+escapeHtml(q.explanation)+'</div>' : '');
+    reviewWrap.appendChild(item);
+  });
+
+  $('#headerReadout').style.display = 'none';
+  $('#progressTrack').style.display = 'none';
+
+  $('#reviewMissedBtn').style.display = missed.length ? 'inline-block' : 'none';
+  $('#reviewMissedBtn').onclick = ()=>{
+    state = {
+      exam: state.exam,
+      mode: 'study',
+      questions: missed.map(q=>({...q, selected:null, flagged:false, options:q.options.slice()})),
+      current: 0
+    };
+    $('#headerReadout').style.display = 'block';
+    $('#progressTrack').style.display = 'block';
+    renderQuestion();
+    showScreen('screen-quiz');
+  };
+
+  $('#restartSameBtn').onclick = ()=>{
+    state.questions.forEach(q=>{ q.selected = null; q.flagged = false; });
+    state.current = 0;
+    $('#headerReadout').style.display = 'block';
+    $('#progressTrack').style.display = 'block';
+    renderQuestion();
+    showScreen('screen-quiz');
+  };
+
+  $('#newSetupBtn').onclick = ()=>{
+    initSetup();
+    showScreen('screen-setup');
+  };
+
+  showScreen('screen-results');
+}
+
+/* ---------------- Init ---------------- */
+initSetup();
+</script>
+</body>
+</html>
