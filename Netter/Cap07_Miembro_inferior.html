@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Secc. 7 · Miembro inferior · Tests</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EEF2F5; --bg-grid:#E3E9ED; --surface:#FFFFFF; --ink:#152029; --ink-soft:#5B6B78; --ink-faint:#8C99A4; --line:#DCE3E8;
+    --accent:#155E92; --accent-strong:#0E4B77; --accent-glow:rgba(21,94,146,0.16); --accent-glow-strong:rgba(21,94,146,0.30);
+    --amber:#C4841D; --amber-bg:#FBF1DF; --good:#1C8A5E; --good-bg:#E4F5EC; --good-line:#B7E3CB; --bad:#C33F3F; --bad-bg:#FBEAEA; --bad-line:#F0BFBF;
+    --explain-bg:#F3F7FA; --radius:14px;
+    --serif-mono:'IBM Plex Mono', ui-monospace, monospace; --sans:'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --shadow-card:0 1px 2px rgba(21,32,41,0.04), 0 12px 32px -12px rgba(21,94,146,0.18);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{font-family:var(--sans);background:radial-gradient(ellipse 900px 500px at 15% -10%, var(--accent-glow), transparent 60%),radial-gradient(ellipse 700px 500px at 100% 0%, rgba(21,94,146,0.08), transparent 55%),var(--bg);color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased;}
+  a{color:inherit;}
+  .app{max-width:880px;margin:0 auto;padding:28px 20px 80px;}
+  .app-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:28px;}
+  .brand{display:flex;flex-direction:column;gap:4px;}
+  .brand-mark{display:flex;align-items:center;gap:10px;}
+  .brand-glyph{width:30px;height:30px;border-radius:8px;background:linear-gradient(155deg, var(--accent), var(--accent-strong));display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px -4px var(--accent-glow-strong);flex-shrink:0;}
+  .brand-glyph svg{width:16px;height:16px;}
+  .brand-name{font-family:var(--serif-mono);font-size:12.5px;letter-spacing:0.14em;text-transform:uppercase;color:var(--ink-soft);font-weight:600;}
+  .exam-title{font-size:20px;font-weight:700;letter-spacing:-0.01em;max-width:46ch;}
+  .exam-subtitle{font-size:13px;color:var(--ink-soft);}
+  .readout{font-family:var(--serif-mono);text-align:right;flex-shrink:0;}
+  .readout-value{font-size:22px;font-weight:600;color:var(--accent-strong);line-height:1;}
+  .readout-label{font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-faint);margin-top:4px;}
+  .progress-track{height:5px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:26px;}
+  .progress-fill{height:100%;background:linear-gradient(90deg, var(--accent), #3F9BCF);border-radius:99px;transition:width .35s ease;width:0%;}
+  .screen{display:none;}
+  .screen.active{display:block;animation:rise .32s ease both;}
+  @keyframes rise{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+  .card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--line);box-shadow:var(--shadow-card);}
+  .intro-card{padding:30px 30px 28px;margin-bottom:18px;}
+  .intro-eyebrow{font-family:var(--serif-mono);font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:10px;}
+  .intro-card h1{font-size:26px;line-height:1.25;margin:0 0 10px;letter-spacing:-0.01em;}
+  .intro-card p{color:var(--ink-soft);font-size:14.5px;line-height:1.6;margin:0;max-width:62ch;}
+  .intro-stats{display:flex;gap:22px;margin-top:22px;padding-top:20px;border-top:1px dashed var(--line);}
+  .intro-stat b{display:block;font-family:var(--serif-mono);font-size:20px;color:var(--ink);}
+  .intro-stat span{font-size:11.5px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:0.06em;}
+  .option-group{margin-bottom:20px;}
+  .option-group-label{font-size:12px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:10px;display:block;}
+  .pill-row{display:flex;flex-wrap:wrap;gap:8px;}
+  .pill{font-family:var(--sans);font-size:14px;font-weight:500;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink-soft);cursor:pointer;transition:all .15s ease;}
+  .pill:hover{border-color:var(--accent);color:var(--ink);}
+  .pill.selected{background:var(--accent);border-color:var(--accent);color:#fff;}
+
+  #examPills{display:block;}
+  .tema{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:#fff;overflow:hidden;}
+  .tema:last-child{margin-bottom:0;}
+  .tema>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 16px;font-size:14.5px;user-select:none;}
+  .tema>summary::-webkit-details-marker{display:none;}
+  .tema>summary::before{content:'';width:7px;height:7px;border-right:2px solid var(--ink-faint);border-bottom:2px solid var(--ink-faint);transform:rotate(-45deg);transition:transform .15s ease;flex-shrink:0;margin-right:2px;}
+  .tema[open]>summary::before{transform:rotate(45deg);}
+  .tema>summary:hover .tema-name{color:var(--accent-strong);}
+  .tema-num{font-family:var(--serif-mono);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-strong);flex-shrink:0;min-width:62px;}
+  .tema-name{font-weight:600;color:var(--ink);flex:1;}
+  .tema-count{font-size:12px;color:var(--ink-faint);flex-shrink:0;}
+  .tema.has-active{border-color:var(--accent);}
+  .group-row{display:flex;gap:14px;align-items:flex-start;padding:2px 16px 14px 37px;}
+  .group-label{font-family:var(--serif-mono);font-weight:700;font-size:15px;color:var(--accent-strong);width:42px;padding-top:7px;flex-shrink:0;}
+  .group-row .pill{padding:7px 12px;font-size:13px;}
+  .group-body{flex:1;min-width:0;}
+  .group-name{font-size:12.5px;line-height:1.45;color:var(--ink-soft);margin:8px 0 9px;}
+  @media (max-width:600px){.group-row{padding-left:16px;flex-direction:column;gap:6px;}.group-label{padding-top:0;}.group-name{margin-top:0;}.tema-count{display:none;}}
+  .pill small{opacity:.75;font-weight:400;margin-left:2px;}
+  .toggle-row{display:flex;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;width:fit-content;}
+  .toggle-opt{padding:10px 16px;font-size:14px;font-weight:500;cursor:pointer;color:var(--ink-soft);border-right:1px solid var(--line);}
+  .toggle-opt:last-child{border-right:none;}
+  .toggle-opt.selected{background:var(--accent);color:#fff;}
+  .check-row{display:flex;align-items:center;gap:9px;font-size:14px;color:var(--ink-soft);cursor:pointer;user-select:none;}
+  .check-row input{width:16px;height:16px;accent-color:var(--accent);cursor:pointer;}
+  .btn{font-family:var(--sans);font-size:15px;font-weight:600;padding:13px 26px;border-radius:11px;border:none;cursor:pointer;transition:transform .12s ease, box-shadow .12s ease, opacity .12s ease;}
+  .btn:active{transform:translateY(1px);}
+  .btn-primary{background:linear-gradient(155deg, var(--accent), var(--accent-strong));color:#fff;box-shadow:0 10px 24px -10px var(--accent-glow-strong);}
+  .btn-primary:hover{box-shadow:0 14px 28px -10px var(--accent-glow-strong);}
+  .btn-ghost{background:#fff;color:var(--ink);border:1px solid var(--line);}
+  .btn-ghost:hover{border-color:var(--accent);color:var(--accent-strong);}
+  .btn[disabled]{opacity:.45;cursor:not-allowed;}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;}
+  .quiz-card{position:relative;padding:34px 34px 28px;margin-bottom:18px;}
+  .quiz-card::before,.quiz-card::after{content:"";position:absolute;width:18px;height:18px;border:2px solid var(--accent-glow-strong);opacity:.9;}
+  .quiz-card::before{top:10px;left:10px;border-right:none;border-bottom:none;border-radius:4px 0 0 0;}
+  .quiz-card::after{bottom:10px;right:10px;border-left:none;border-top:none;border-radius:0 0 4px 0;}
+  .q-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+  .q-category{font-family:var(--serif-mono);font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-glow);padding:4px 10px;border-radius:999px;font-weight:600;}
+  .flag-btn{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;color:var(--ink-faint);background:none;border:none;cursor:pointer;padding:4px 6px;}
+  .flag-btn svg{width:15px;height:15px;}
+  .flag-btn.flagged{color:var(--amber);}
+  .q-text{font-size:18.5px;line-height:1.5;font-weight:600;letter-spacing:-0.005em;margin-bottom:22px;}
+  .options{display:flex;flex-direction:column;gap:10px;}
+  .option{display:flex;align-items:center;gap:14px;padding:13px 16px;border-radius:11px;border:1.5px solid var(--line);background:#fff;cursor:pointer;text-align:left;font-family:var(--sans);font-size:15px;color:var(--ink);line-height:1.45;transition:border-color .12s ease, background .12s ease;}
+  .option:hover{border-color:var(--accent);background:#F7FAFC;}
+  .option-badge{flex-shrink:0;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:var(--serif-mono);font-size:12.5px;font-weight:600;color:var(--ink-soft);background:#fff;transition:all .12s ease;}
+  .option.selected{border-color:var(--accent);background:var(--accent-glow);}
+  .option.selected .option-badge{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .option.correct{border-color:var(--good-line);background:var(--good-bg);}
+  .option.correct .option-badge{background:var(--good);border-color:var(--good);color:#fff;}
+  .option.incorrect{border-color:var(--bad-line);background:var(--bad-bg);}
+  .option.incorrect .option-badge{background:var(--bad);border-color:var(--bad);color:#fff;}
+  .option.disabled{cursor:default;}
+  .option.dim{opacity:.55;}
+  .feedback-line{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:13.5px;font-weight:500;padding:10px 14px;border-radius:10px;}
+  .feedback-line.good{color:var(--good);background:var(--good-bg);}
+  .feedback-line.bad{color:var(--bad);background:var(--bad-bg);}
+  .explain-box{margin-top:10px;padding:14px 16px;border-radius:10px;background:var(--explain-bg);border:1px solid var(--line);border-left:3px solid var(--accent);font-size:14.5px;line-height:1.62;color:var(--ink);animation:rise .25s ease both;}
+  .explain-label{display:block;font-size:12px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:var(--accent-strong);margin-bottom:5px;}
+  .review-explain{margin-top:8px;padding:9px 12px;border-radius:8px;background:var(--explain-bg);border-left:3px solid var(--accent);font-size:13px;line-height:1.6;color:var(--ink-soft);}
+  .review-explain b{color:var(--accent-strong);font-weight:600;}
+  .quiz-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  .quiz-nav .btn{padding:11px 20px;font-size:14px;}
+  .nav-dots{display:flex;gap:5px;flex-wrap:wrap;max-width:280px;justify-content:center;}
+  .nav-dot{width:7px;height:7px;border-radius:50%;background:var(--line);}
+  .nav-dot.answered{background:var(--accent);}
+  .nav-dot.current{background:var(--accent-strong);transform:scale(1.5);}
+  .nav-dot.flagged{background:var(--amber);}
+  .report-header{padding:34px 34px 26px;margin-bottom:18px;}
+  .report-eyebrow{font-family:var(--serif-mono);font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:6px;}
+  .report-title{font-size:22px;font-weight:700;margin-bottom:22px;}
+  .score-row{display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap;}
+  .score-big{font-family:var(--serif-mono);font-size:56px;font-weight:700;line-height:1;color:var(--accent-strong);}
+  .score-big span{font-size:24px;color:var(--ink-faint);font-weight:500;}
+  .score-detail{display:flex;gap:22px;padding-bottom:6px;}
+  .score-detail div b{display:block;font-family:var(--serif-mono);font-size:19px;}
+  .score-detail div span{font-size:11.5px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.05em;}
+  .sd-good b{color:var(--good);} .sd-bad b{color:var(--bad);} .sd-skip b{color:var(--ink-faint);}
+  .section-card{padding:26px 30px;margin-bottom:18px;}
+  .section-title{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin-bottom:18px;}
+  .breakdown-row{display:flex;align-items:center;gap:14px;margin-bottom:12px;font-size:13.5px;}
+  .breakdown-row:last-child{margin-bottom:0;}
+  .breakdown-label{width:190px;flex-shrink:0;color:var(--ink-soft);}
+  .breakdown-bar-track{flex:1;height:8px;background:var(--line);border-radius:99px;overflow:hidden;}
+  .breakdown-bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg, var(--accent), #3F9BCF);}
+  .breakdown-frac{font-family:var(--serif-mono);width:52px;text-align:right;color:var(--ink-faint);flex-shrink:0;}
+  .review-item{padding:16px 0;border-bottom:1px solid var(--line);}
+  .review-item:last-child{border-bottom:none;}
+  .review-q{font-size:14.5px;font-weight:600;margin-bottom:8px;line-height:1.5;}
+  .review-num{color:var(--ink-faint);font-family:var(--serif-mono);font-weight:500;margin-right:6px;}
+  .review-answers{font-size:13px;line-height:1.7;}
+  .review-answers .wrong{color:var(--bad);} .review-answers .right{color:var(--good);}
+  .empty-note{font-size:14px;color:var(--ink-soft);text-align:center;padding:10px 0;}
+  footer.credits{text-align:center;font-size:11.5px;color:var(--ink-faint);margin-top:34px;line-height:1.6;}
+  @media (max-width:600px){
+    .app{padding:18px 14px 60px;} .quiz-card{padding:24px 18px 22px;} .intro-card{padding:22px 20px;} .score-row{gap:16px;}
+    .breakdown-label{width:128px;font-size:12.5px;} .app-header{flex-direction:column;} .readout{text-align:left;}
+  }
+  :focus-visible{outline:2.5px solid var(--accent);outline-offset:2px;}
+  @media (prefers-reduced-motion: reduce){*{animation-duration:0.001ms !important;transition-duration:0.001ms !important;}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="app-header">
+    <div class="brand">
+      <div class="brand-mark">
+        <div class="brand-glyph">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="18" height="18" rx="3" stroke="white" stroke-width="1.8"/><path d="M8 12h8M12 8v8" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+        <span class="brand-name" id="examBrand">OPE Técnico/a Radiodiagnóstico · Netter</span>
+      </div>
+      <div class="exam-title" id="examTitleText">&nbsp;</div>
+      <div class="exam-subtitle" id="examSubtitleText"></div>
+    </div>
+    <div class="readout" id="headerReadout" style="display:none;">
+      <div class="readout-value" id="readoutValue">Q 000/000</div>
+      <div class="readout-label" id="readoutLabel">en curso</div>
+    </div>
+  </div>
+
+  <div class="progress-track" id="progressTrack" style="display:none;">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <!-- SETUP SCREEN -->
+  <section class="screen active" id="screen-setup">
+    <div class="card intro-card" id="examPickerCard" style="display:none;">
+      <span class="option-group-label">Elige capítulo, bloque y test</span>
+      <div class="pill-row" id="examPills"></div>
+    </div>
+
+    <div class="card intro-card">
+      <div class="intro-eyebrow">Cuestionario tipo test · Modo práctica</div>
+      <h1 id="setupTitle">Preparación del examen</h1>
+      <p id="setupSubtitle"></p>
+      <div class="intro-stats">
+        <div class="intro-stat"><b id="statTotal">0</b><span>Preguntas</span></div>
+        <div class="intro-stat"><b id="statCats">0</b><span>Apartados</span></div>
+        <div class="intro-stat"><b id="statOpts">4</b><span>Opciones / pregunta</span></div>
+      </div>
+    </div>
+
+    <div class="card intro-card">
+      <div class="option-group">
+        <span class="option-group-label">Número de preguntas</span>
+        <div class="pill-row" id="countPills"></div>
+      </div>
+
+      <div class="option-group">
+        <span class="option-group-label">Modo</span>
+        <div class="toggle-row" id="modeToggle">
+          <div class="toggle-opt selected" data-mode="study">Estudio · corrige y explica al momento</div>
+          <div class="toggle-opt" data-mode="exam">Examen · corrige y explica al final</div>
+        </div>
+      </div>
+
+      <div class="option-group">
+        <span class="option-group-label">Orden</span>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <label class="check-row"><input type="checkbox" id="shuffleQ" checked> Orden aleatorio de las preguntas</label>
+          <label class="check-row"><input type="checkbox" id="shuffleA" checked> Orden aleatorio de las respuestas (A/B/C/D)</label>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="startBtn">Empezar examen →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUIZ SCREEN -->
+  <section class="screen" id="screen-quiz">
+    <div class="card quiz-card">
+      <div class="q-meta">
+        <span class="q-category" id="qCategory">Categoría</span>
+        <button class="flag-btn" id="flagBtn" title="Marcar para repasar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3v18M5 4h11l-3 4 3 4H5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="flagLabel">Marcar</span>
+        </button>
+      </div>
+      <div class="q-text" id="qText">Pregunta</div>
+      <div class="options" id="qOptions"></div>
+      <div id="feedbackLine"></div>
+    </div>
+
+    <div class="quiz-nav">
+      <button class="btn btn-ghost" id="prevBtn">← Anterior</button>
+      <div class="nav-dots" id="navDots"></div>
+      <button class="btn btn-primary" id="nextBtn">Siguiente →</button>
+    </div>
+  </section>
+
+  <!-- RESULTS SCREEN -->
+  <section class="screen" id="screen-results">
+    <div class="card report-header">
+      <div class="report-eyebrow" id="reportDate">Informe de resultados</div>
+      <div class="report-title" id="reportExamTitle">Resultado</div>
+      <div class="score-row">
+        <div class="score-big" id="scoreBig">0<span>%</span></div>
+        <div class="score-detail">
+          <div class="sd-good"><b id="countGood">0</b><span>Correctas</span></div>
+          <div class="sd-bad"><b id="countBad">0</b><span>Falladas</span></div>
+          <div class="sd-skip"><b id="countSkip">0</b><span>En blanco</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card section-card">
+      <div class="section-title">Resultado por apartado del tema</div>
+      <div id="breakdownList"></div>
+    </div>
+
+    <div class="card section-card">
+      <div class="section-title">Preguntas a repasar</div>
+      <div id="reviewList"></div>
+      <div class="empty-note" id="reviewEmptyNote" style="display:none;">¡Ninguna pregunta fallada o en blanco — resultado perfecto!</div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="reviewMissedBtn">Repasar solo las falladas</button>
+      <button class="btn btn-ghost" id="restartSameBtn">Repetir mismo examen</button>
+      <button class="btn btn-ghost" id="newSetupBtn">Nueva configuración</button>
+    </div>
+  </section>
+
+  <footer class="credits">Netter, Atlas de anatomía humana (5.ª ed.) · Secc. 7: Miembro inferior · 8 tests × 25 preguntas (200 preguntas) · Explicación tras cada respuesta · Respuesta correcta repartida entre A, B, C y D · Longitud de las opciones equilibrada · Límites de dosis vigentes en España (RD 1029/2022) y factores de ponderación ICRP 103 · Sin imágenes · Material de uso personal para la OPE de Técnico/a Especialista en Radiodiagnóstico (Osasunbidea)</footer>
+</div>
+
+<script>
+
+const EXAM_BANK = [{"id": "n07-1", "temaNum": 7, "temaLabel": "Secc. 7", "tema": "Miembro inferior", "group": "Bloque 7.1 · Cadera, muslo, rodilla, pierna, pie, vasos y nervios", "short": "Test 1", "title": "Secc. 7 · Miembro inferior · Test 1 de 8", "subtitle": "Netter · Secc. 7: 8 tests de 25 preguntas · Cadera, región glútea y muslo, Rodilla y pierna, Tobillo y pie, Vasos y nervios del miembro inferior · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Netter", "questions": [{"id": "n07-1-q01", "category": "Rodilla y pierna", "question": "¿Qué ocurre con la rótula en la extensión completa de la rodilla?", "options": {"A": "Asciende sobre la tróclea femoral", "B": "Desciende a la fosa intercondílea", "C": "Se fija a la tibia", "D": "Se luxa medialmente"}, "answer": "A", "explanation": "Por eso la lateral se hace en ligera flexión."}, {"id": "n07-1-q02", "category": "Cadera, región glútea y muslo", "question": "¿Qué músculo es el flexor más potente de la cadera?", "options": {"A": "Sartorio", "B": "Glúteo medio", "C": "Recto femoral", "D": "Iliopsoas"}, "answer": "D", "explanation": "Se inserta en el trocánter menor."}, {"id": "n07-1-q03", "category": "Cadera, región glútea y muslo", "question": "De lateral a medial, ¿cómo se disponen las estructuras en el triángulo femoral?", "options": {"A": "Nervio, vena y arteria femorales", "B": "Nervio, arteria y vena femorales", "C": "Arteria, nervio y vena femorales", "D": "Vena, arteria y nervio femorales"}, "answer": "B", "explanation": "Medial a la vena queda el conducto femoral."}, {"id": "n07-1-q04", "category": "Rodilla y pierna", "question": "¿Dónde se inserta el ligamento rotuliano?", "options": {"A": "En la tuberosidad de la tibia", "B": "En la meseta tibial", "C": "En la cabeza del peroné", "D": "En el cóndilo medial del fémur"}, "answer": "A", "explanation": "Su tracción en adolescentes causa la enfermedad de Osgood-Schlatter."}, {"id": "n07-1-q05", "category": "Vasos y nervios del miembro inferior", "question": "¿Por dónde asciende la vena safena magna en el tobillo?", "options": {"A": "Por delante del maléolo medial", "B": "Junto al tendón de Aquiles", "C": "Por detrás del maléolo lateral", "D": "Por la planta del pie"}, "answer": "A", "explanation": "Es fácilmente canalizable en ese punto."}, {"id": "n07-1-q06", "category": "Tobillo y pie", "question": "¿Dónde se inserta principalmente el tibial posterior?", "options": {"A": "En la tuberosidad del navicular", "B": "En el calcáneo", "C": "En la falange distal del dedo gordo", "D": "En la base del 5.º metatarsiano"}, "answer": "A", "explanation": "Es el principal inversor del pie."}, {"id": "n07-1-q07", "category": "Tobillo y pie", "question": "¿Cuántos huesos forman el tarso?", "options": {"A": "Catorce", "B": "Ocho", "C": "Cinco", "D": "Siete"}, "answer": "D", "explanation": "Astrágalo, calcáneo, navicular, cuboides y tres cuñas."}, {"id": "n07-1-q08", "category": "Tobillo y pie", "question": "¿Qué tipo de articulaciones son las metatarsofalángicas?", "options": {"A": "Bisagras puras (trócleas)", "B": "Planas (artrodias)", "C": "Elipsoideas (condíleas)", "D": "Trocoides (pivote)"}, "answer": "C", "explanation": "Permiten flexión, extensión y algo de abducción."}, {"id": "n07-1-q09", "category": "Rodilla y pierna", "question": "¿Qué sugiere un nivel grasa-líquido en una lateral de rodilla con rayo horizontal?", "options": {"A": "Rotura completa del tendón rotuliano", "B": "Bursitis prerrotuliana crónica", "C": "Fractura intraarticular (lipohemartrosis)", "D": "Derrame seroso simple por sinovitis"}, "answer": "C", "explanation": "La grasa medular flota sobre la sangre."}, {"id": "n07-1-q10", "category": "Cadera, región glútea y muslo", "question": "¿Qué ligamento se fija en la fóvea de la cabeza femoral?", "options": {"A": "Ligamento pubofemoral", "B": "Ligamento iliofemoral", "C": "Ligamento redondo", "D": "Ligamento inguinal"}, "answer": "C", "explanation": "Lleva una pequeña arteria, poco relevante en el adulto."}, {"id": "n07-1-q11", "category": "Tobillo y pie", "question": "¿Qué articulación permite principalmente la inversión y eversión del pie?", "options": {"A": "Talocrural", "B": "Tarsometatarsiana", "C": "Metatarsofalángica", "D": "Subastragalina"}, "answer": "D", "explanation": "Se sitúa entre astrágalo y calcáneo."}, {"id": "n07-1-q12", "category": "Rodilla y pierna", "question": "¿Qué nervio inerva el compartimento posterior de la pierna?", "options": {"A": "Peroneo profundo", "B": "Tibial", "C": "Peroneo superficial", "D": "Safeno"}, "answer": "B", "explanation": "Inerva flexores plantares y de los dedos."}, {"id": "n07-1-q13", "category": "Cadera, región glútea y muslo", "question": "¿Qué caracteriza una fractura intracapsular de cadera?", "options": {"A": "Afecta al techo del acetábulo", "B": "Afecta a la diáfisis femoral", "C": "Afecta al cuello, dentro de la cápsula", "D": "Afecta solo a los trocánteres"}, "answer": "C", "explanation": "Las intertrocantéreas son extracapsulares y mejor irrigadas."}, {"id": "n07-1-q14", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué nervio recoge la sensibilidad de la cara medial de la pierna y del pie?", "options": {"A": "Safeno", "B": "Obturador", "C": "Peroneo superficial", "D": "Sural"}, "answer": "A", "explanation": "Es la rama sensitiva terminal del femoral."}, {"id": "n07-1-q15", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué nervio plantar es equivalente al mediano de la mano?", "options": {"A": "Plantar medial", "B": "Sural", "C": "Safeno", "D": "Plantar lateral"}, "answer": "A", "explanation": "Inerva el abductor del dedo gordo y la piel medial de la planta."}, {"id": "n07-1-q16", "category": "Tobillo y pie", "question": "¿Qué maléolo desciende más?", "options": {"A": "Depende de la postura", "B": "Ambos al mismo nivel", "C": "El lateral", "D": "El medial"}, "answer": "C", "explanation": "Limita más la eversión que la inversión."}, {"id": "n07-1-q17", "category": "Cadera, región glútea y muslo", "question": "¿Qué estructura ósea cubre por arriba la cabeza femoral en la AP de cadera normal?", "options": {"A": "El isquion completo", "B": "El techo del acetábulo", "C": "El trocánter menor", "D": "El sacro"}, "answer": "B", "explanation": "La cabeza queda cubierta por el acetábulo."}, {"id": "n07-1-q18", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué arteria atraviesa la membrana interósea para llegar al compartimento anterior de la pierna?", "options": {"A": "Tibial anterior", "B": "Sural", "C": "Tibial posterior", "D": "Peronea"}, "answer": "A", "explanation": "Desciende sobre la membrana con el nervio peroneo profundo."}, {"id": "n07-1-q19", "category": "Tobillo y pie", "question": "¿Qué muestra mejor la oblicua medial (rotación interna) del pie?", "options": {"A": "La articulación talocrural completa", "B": "El cuboides y la base del 5.º metatarsiano", "C": "El sustentáculo del astrágalo", "D": "Los sesamoideos del primer dedo"}, "answer": "B", "explanation": "Abre los espacios intertarsianos laterales."}, {"id": "n07-1-q20", "category": "Rodilla y pierna", "question": "¿Qué estructuras forman la tríada de O'Donoghue?", "options": {"A": "LCP, colateral lateral y menisco lateral", "B": "Ambos meniscos y el LCP", "C": "Rótula, tendón rotuliano y LCA", "D": "LCA, colateral medial y menisco medial"}, "answer": "D", "explanation": "Se produce con valgo y rotación con el pie apoyado."}, {"id": "n07-1-q21", "category": "Vasos y nervios del miembro inferior", "question": "Según el RD 1029/2022, ¿cuál es el límite anual de dosis equivalente en piel para los miembros del público?", "options": {"A": "500 mSv", "B": "50 mSv", "C": "1 mSv", "D": "15 mSv"}, "answer": "B", "explanation": "Para los trabajadores expuestos el límite en piel es de 500 mSv."}, {"id": "n07-1-q22", "category": "Rodilla y pierna", "question": "¿Qué músculo actúa como principal «bomba» venosa de la pantorrilla?", "options": {"A": "Poplíteo", "B": "Tibial anterior", "C": "Sóleo", "D": "Peroneo corto"}, "answer": "C", "explanation": "Contiene abundantes senos venosos intramusculares."}, {"id": "n07-1-q23", "category": "Cadera, región glútea y muslo", "question": "¿En qué trocánter se insertan los glúteos medio y menor?", "options": {"A": "Tercer trocánter", "B": "Menor", "C": "Tubérculo del aductor", "D": "Mayor"}, "answer": "D", "explanation": "El trocánter menor recibe el iliopsoas."}, {"id": "n07-1-q24", "category": "Vasos y nervios del miembro inferior", "question": "¿Dónde se convierte la arteria femoral en poplítea?", "options": {"A": "En el vértice del triángulo femoral", "B": "En el ligamento inguinal", "C": "En el cuello del peroné", "D": "Al atravesar el hiato aductor"}, "answer": "D", "explanation": "El hiato está en el aductor mayor."}, {"id": "n07-1-q25", "category": "Cadera, región glútea y muslo", "question": "¿Cuál es el ligamento más fuerte de la cadera?", "options": {"A": "Ligamento redondo del fémur", "B": "Iliofemoral (en Y de Bigelow)", "C": "Pubofemoral inferior", "D": "Isquiofemoral posterior"}, "answer": "B", "explanation": "Limita la hiperextensión de la cadera."}]}, {"id": "n07-2", "temaNum": 7, "temaLabel": "Secc. 7", "tema": "Miembro inferior", "group": "Bloque 7.1 · Cadera, muslo, rodilla, pierna, pie, vasos y nervios", "short": "Test 2", "title": "Secc. 7 · Miembro inferior · Test 2 de 8", "subtitle": "Netter · Secc. 7: 8 tests de 25 preguntas · Cadera, región glútea y muslo, Rodilla y pierna, Tobillo y pie, Vasos y nervios del miembro inferior · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Netter", "questions": [{"id": "n07-2-q01", "category": "Tobillo y pie", "question": "¿Qué estructura se palpa en el borde lateral del pie, a mitad de camino?", "options": {"A": "La base del 5.º metatarsiano", "B": "El sustentáculo del astrágalo", "C": "La tuberosidad del navicular", "D": "La cuña medial"}, "answer": "A", "explanation": "Es un sitio frecuente de fracturas por avulsión."}, {"id": "n07-2-q02", "category": "Cadera, región glútea y muslo", "question": "¿Qué músculo profundo del muslo forma el suelo medial del triángulo femoral?", "options": {"A": "Vasto medial", "B": "Grácil", "C": "Semitendinoso", "D": "Pectíneo"}, "answer": "D", "explanation": "Junto con el iliopsoas lateralmente."}, {"id": "n07-2-q03", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué territorio sensitivo tiene el nervio obturador?", "options": {"A": "La cara medial del muslo", "B": "La cara lateral de la pierna", "C": "La planta del pie", "D": "La nalga"}, "answer": "A", "explanation": "Motoramente inerva los aductores."}, {"id": "n07-2-q04", "category": "Tobillo y pie", "question": "¿Qué ligamento del tobillo se lesiona con más frecuencia en el esguince?", "options": {"A": "Talofibular posterior", "B": "Talofibular anterior", "C": "Deltoideo", "D": "Calcaneofibular"}, "answer": "B", "explanation": "Se lesiona en la inversión forzada con flexión plantar."}, {"id": "n07-2-q05", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué arteria irriga la cabeza femoral junto con la circunfleja femoral medial?", "options": {"A": "Poplítea en su origen", "B": "Circunfleja femoral lateral", "C": "Glútea superior profunda", "D": "Tibial anterior recurrente"}, "answer": "B", "explanation": "Ambas nacen de la femoral profunda."}, {"id": "n07-2-q06", "category": "Vasos y nervios del miembro inferior", "question": "¿En qué ramas se divide la arteria poplítea?", "options": {"A": "Tibial posterior y safena", "B": "Peronea y dorsal del pie", "C": "Femoral profunda y superficial", "D": "Tibial anterior y tronco tibioperoneo"}, "answer": "D", "explanation": "El tronco tibioperoneo da la tibial posterior y la peronea."}, {"id": "n07-2-q07", "category": "Cadera, región glútea y muslo", "question": "¿Cuál es el músculo más largo del cuerpo?", "options": {"A": "Grácil", "B": "Semitendinoso", "C": "Sartorio", "D": "Recto femoral"}, "answer": "C", "explanation": "Va de la espina ilíaca anterosuperior a la cara medial de la tibia."}, {"id": "n07-2-q08", "category": "Vasos y nervios del miembro inferior", "question": "¿Cómo se llama el nódulo inguinal profundo situado en el anillo femoral?", "options": {"A": "Nódulo poplíteo", "B": "Nódulo de Delfos", "C": "Nódulo de Cloquet", "D": "Nódulo de Virchow"}, "answer": "C", "explanation": "Recibe linfa del miembro inferior profundo y de los genitales externos."}, {"id": "n07-2-q09", "category": "Vasos y nervios del miembro inferior", "question": "¿Dónde desemboca la vena safena magna?", "options": {"A": "En la vena ilíaca interna", "B": "En la vena femoral, por el hiato safeno", "C": "En la vena tibial posterior", "D": "En la vena poplítea, en la rodilla"}, "answer": "B", "explanation": "El cayado está a unos 3-4 cm inferolateral al tubérculo del pubis."}, {"id": "n07-2-q10", "category": "Rodilla y pierna", "question": "¿Qué separa el ligamento colateral lateral del menisco lateral?", "options": {"A": "El tendón del bíceps", "B": "El tendón del poplíteo", "C": "El ligamento rotuliano", "D": "El tracto iliotibial"}, "answer": "B", "explanation": "Por eso el menisco lateral es más móvil."}, {"id": "n07-2-q11", "category": "Cadera, región glútea y muslo", "question": "¿Qué estructura de fibrocartílago profundiza el acetábulo?", "options": {"A": "El labrum acetabular", "B": "La membrana obturatriz", "C": "El ligamento redondo", "D": "El ligamento transverso"}, "answer": "A", "explanation": "Sus roturas se estudian con artro-RM."}, {"id": "n07-2-q12", "category": "Tobillo y pie", "question": "¿Qué tipo de unión es la tibioperonea distal?", "options": {"A": "Sutura", "B": "Sinovial plana", "C": "Sindesmosis", "D": "Sínfisis"}, "answer": "C", "explanation": "Su rotura ensancha la mortaja."}, {"id": "n07-2-q13", "category": "Cadera, región glútea y muslo", "question": "¿Qué estructuras recorren el conducto aductor (de Hunter)?", "options": {"A": "Nervio ciático y arteria poplítea", "B": "Arteria y vena femorales y nervio safeno", "C": "Vena safena magna y nervio femoral", "D": "Nervio obturador y vasos obturadores"}, "answer": "B", "explanation": "Termina en el hiato aductor."}, {"id": "n07-2-q14", "category": "Rodilla y pierna", "question": "¿Qué músculos ocupan el compartimento posterior profundo de la pierna?", "options": {"A": "Tibial posterior y flexores largos", "B": "Tibial anterior y extensores", "C": "Peroneos largo y corto", "D": "Gastrocnemio y sóleo"}, "answer": "A", "explanation": "Pasan por detrás del maléolo medial."}, {"id": "n07-2-q15", "category": "Rodilla y pierna", "question": "¿Qué estructura se encuentra dentro de la cápsula pero fuera de la membrana sinovial de la rodilla?", "options": {"A": "Los meniscos", "B": "La bolsa prerrotuliana", "C": "El tendón del cuádriceps", "D": "Los ligamentos cruzados"}, "answer": "D", "explanation": "Son intracapsulares y extrasinoviales."}, {"id": "n07-2-q16", "category": "Cadera, región glútea y muslo", "question": "¿Qué estructura une los trocánteres por la cara anterior del fémur?", "options": {"A": "La línea áspera", "B": "La cresta intertrocantérea", "C": "La línea pectínea", "D": "La línea intertrocantérea"}, "answer": "D", "explanation": "Por detrás los une la cresta intertrocantérea."}, {"id": "n07-2-q17", "category": "Rodilla y pierna", "question": "¿Qué compartimento de la pierna se afecta con más frecuencia en el síndrome compartimental?", "options": {"A": "Posterior superficial", "B": "Posterior profundo", "C": "Lateral", "D": "Anterior"}, "answer": "D", "explanation": "Puede producir pie caído por lesión del peroneo profundo."}, {"id": "n07-2-q18", "category": "Cadera, región glútea y muslo", "question": "¿Qué nervio puede lesionarse en la luxación posterior de cadera?", "options": {"A": "Safeno", "B": "Femoral", "C": "Ciático", "D": "Obturador"}, "answer": "C", "explanation": "Pasa por detrás de la articulación."}, {"id": "n07-2-q19", "category": "Cadera, región glútea y muslo", "question": "¿Qué músculo rotador externo sale por el agujero ciático menor?", "options": {"A": "Cuadrado femoral", "B": "Obturador externo", "C": "Obturador interno", "D": "Piriforme"}, "answer": "C", "explanation": "Lo acompañan los gemelos superior e inferior."}, {"id": "n07-2-q20", "category": "Tobillo y pie", "question": "De delante atrás, ¿qué primera estructura pasa por detrás del maléolo medial?", "options": {"A": "La arteria tibial posterior", "B": "El tendón del tibial posterior", "C": "El nervio tibial", "D": "El flexor largo del dedo gordo"}, "answer": "B", "explanation": "Siguen el flexor largo de los dedos, los vasos, el nervio y el flexor largo del dedo gordo."}, {"id": "n07-2-q21", "category": "Tobillo y pie", "question": "¿Qué posición del maléolo lateral indica una lateral correcta de tobillo?", "options": {"A": "Proyectado sobre el calcáneo", "B": "Superpuesto al tercio posterior de la tibia", "C": "Por delante de la diáfisis tibial", "D": "Separado del astrágalo por un espacio"}, "answer": "B", "explanation": "El maléolo lateral es más posterior que el medial."}, {"id": "n07-2-q22", "category": "Rodilla y pierna", "question": "¿Qué músculos forman la pata de ganso?", "options": {"A": "Semimembranoso, bíceps y poplíteo", "B": "Vasto medial y aductor mayor", "C": "Sartorio, grácil y semitendinoso", "D": "Recto femoral y sartorio"}, "answer": "C", "explanation": "Se inserta en la cara medial de la tibia proximal."}, {"id": "n07-2-q23", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué estructura nerviosa sale de la pelvis por el agujero ciático mayor para inervar el muslo posterior?", "options": {"A": "Nervio obturador", "B": "Nervio femoral", "C": "Nervio genitofemoral", "D": "Nervio ciático"}, "answer": "D", "explanation": "Es el nervio más grueso del cuerpo."}, {"id": "n07-2-q24", "category": "Tobillo y pie", "question": "¿Qué articulaciones forman la articulación transversa del tarso (de Chopart)?", "options": {"A": "Talonavicular y calcaneocuboidea", "B": "Talocrural y subastragalina", "C": "Tarsometatarsianas", "D": "Metatarsofalángicas"}, "answer": "A", "explanation": "Separa retropié y mediopié."}, {"id": "n07-2-q25", "category": "Rodilla y pierna", "question": "¿Qué hueso de la pierna no participa en la articulación de la rodilla?", "options": {"A": "Peroné", "B": "Rótula", "C": "Tibia", "D": "Fémur"}, "answer": "A", "explanation": "La cabeza del peroné se articula solo con la tibia."}]}, {"id": "n07-3", "temaNum": 7, "temaLabel": "Secc. 7", "tema": "Miembro inferior", "group": "Bloque 7.1 · Cadera, muslo, rodilla, pierna, pie, vasos y nervios", "short": "Test 3", "title": "Secc. 7 · Miembro inferior · Test 3 de 8", "subtitle": "Netter · Secc. 7: 8 tests de 25 preguntas · Cadera, región glútea y muslo, Rodilla y pierna, Tobillo y pie, Vasos y nervios del miembro inferior · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Netter", "questions": [{"id": "n07-3-q01", "category": "Tobillo y pie", "question": "¿Qué articulaciones forman la línea de Lisfranc?", "options": {"A": "Tarsometatarsianas", "B": "Talonavicular y calcaneocuboidea", "C": "Talocrural", "D": "Interfalángicas"}, "answer": "A", "explanation": "Sus lesiones pueden pasar desapercibidas en la radiografía."}, {"id": "n07-3-q02", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué raíz se explora con el reflejo aquíleo?", "options": {"A": "S1", "B": "L4", "C": "L2", "D": "S3"}, "answer": "A", "explanation": "El rotuliano explora sobre todo L4."}, {"id": "n07-3-q03", "category": "Cadera, región glútea y muslo", "question": "¿Qué relieve del fémur distal recibe la inserción del aductor mayor?", "options": {"A": "Fosa intercondílea", "B": "Epicóndilo lateral", "C": "Tubérculo del aductor", "D": "Tróclea femoral"}, "answer": "C", "explanation": "Está sobre el epicóndilo medial."}, {"id": "n07-3-q04", "category": "Vasos y nervios del miembro inferior", "question": "¿Dónde se divide habitualmente el nervio ciático?", "options": {"A": "En el trocánter mayor", "B": "En el tobillo", "C": "En el agujero ciático mayor", "D": "En el vértice de la fosa poplítea"}, "answer": "D", "explanation": "Da el nervio tibial y el peroneo común."}, {"id": "n07-3-q05", "category": "Vasos y nervios del miembro inferior", "question": "¿Dónde se palpa el pulso pedio?", "options": {"A": "Detrás del maléolo medial, junto al Aquiles", "B": "Dorso del pie, lateral al extensor del dedo gordo", "C": "En el centro de la planta del pie", "D": "Detrás del maléolo lateral, junto a los peroneos"}, "answer": "B", "explanation": "Corresponde a la arteria dorsal del pie."}, {"id": "n07-3-q06", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué nervio puede lesionarse en una inyección glútea mal localizada?", "options": {"A": "Obturador", "B": "Femoral", "C": "Safeno", "D": "Ciático"}, "answer": "D", "explanation": "Por eso se usa el cuadrante superoexterno."}, {"id": "n07-3-q07", "category": "Cadera, región glútea y muslo", "question": "¿Cuál es la luxación de cadera más frecuente?", "options": {"A": "Inferior", "B": "Posterior", "C": "Anterior", "D": "Central"}, "answer": "B", "explanation": "Se produce típicamente al golpear la rodilla contra el salpicadero."}, {"id": "n07-3-q08", "category": "Vasos y nervios del miembro inferior", "question": "¿Dónde desemboca habitualmente la vena safena parva?", "options": {"A": "En la vena tibial anterior", "B": "En la vena femoral", "C": "En la safena magna en el tobillo", "D": "En la vena poplítea"}, "answer": "D", "explanation": "Asciende por detrás del maléolo lateral y por la pantorrilla."}, {"id": "n07-3-q09", "category": "Rodilla y pierna", "question": "¿Qué hueso es el sesamoideo más grande del cuerpo?", "options": {"A": "Rótula", "B": "Sesamoideo del dedo gordo", "C": "Fabela", "D": "Pisiforme"}, "answer": "A", "explanation": "Se desarrolla en el tendón del cuádriceps."}, {"id": "n07-3-q10", "category": "Cadera, región glútea y muslo", "question": "¿Qué músculo tensa el tracto iliotibial?", "options": {"A": "Sartorio desde la EIAS", "B": "Bíceps femoral largo", "C": "Tensor de la fascia lata", "D": "Vasto lateral del cuádriceps"}, "answer": "C", "explanation": "El glúteo mayor también se inserta en él."}, {"id": "n07-3-q11", "category": "Tobillo y pie", "question": "¿Qué tendón se palpa detrás del maléolo lateral junto al peroneo largo?", "options": {"A": "Peroneo corto", "B": "Tibial posterior", "C": "Extensor largo del dedo gordo", "D": "Flexor largo de los dedos"}, "answer": "A", "explanation": "Ambos están sujetos por los retináculos peroneos."}, {"id": "n07-3-q12", "category": "Cadera, región glútea y muslo", "question": "¿Qué músculo aductor se inserta en la pata de ganso?", "options": {"A": "Pectíneo", "B": "Grácil", "C": "Aductor corto", "D": "Aductor largo"}, "answer": "B", "explanation": "Lo inerva el nervio obturador."}, {"id": "n07-3-q13", "category": "Rodilla y pierna", "question": "¿Qué proyección axial de rótula se hace en decúbito supino con las rodillas flexionadas 40° y el receptor sobre las piernas?", "options": {"A": "Rosenberg", "B": "Merchant", "C": "Hughston", "D": "Settegast"}, "answer": "B", "explanation": "Valora la articulación femoropatelar bilateralmente."}, {"id": "n07-3-q14", "category": "Tobillo y pie", "question": "¿Para qué se realizan las proyecciones del pie en carga?", "options": {"A": "Para reducir la dosis", "B": "Para estudiar fracturas de dedos", "C": "Para valorar los arcos plantares", "D": "Para ver los sesamoideos"}, "answer": "C", "explanation": "Muestran la arquitectura del pie bajo el peso corporal."}, {"id": "n07-3-q15", "category": "Cadera, región glútea y muslo", "question": "¿Dónde se origina la cabeza recta del recto femoral?", "options": {"A": "Espina ilíaca anteroinferior", "B": "Espina ilíaca anterosuperior", "C": "Tuberosidad isquiática", "D": "Trocánter mayor"}, "answer": "A", "explanation": "Es el único componente del cuádriceps que cruza la cadera."}, {"id": "n07-3-q16", "category": "Rodilla y pierna", "question": "¿Qué nervio rodea el cuello del peroné?", "options": {"A": "Peroneo común", "B": "Tibial", "C": "Sural", "D": "Safeno"}, "answer": "A", "explanation": "Es vulnerable en fracturas y compresiones a ese nivel."}, {"id": "n07-3-q17", "category": "Tobillo y pie", "question": "¿Qué ligamento refuerza la cara medial del tobillo?", "options": {"A": "Talofibular anterior", "B": "Calcaneocuboideo", "C": "Deltoideo", "D": "Plantar largo"}, "answer": "C", "explanation": "Es tan fuerte que suele arrancar el maléolo antes de romperse."}, {"id": "n07-3-q18", "category": "Cadera, región glútea y muslo", "question": "¿Qué relieve de la cara posterior del fémur recibe a los aductores?", "options": {"A": "El tubérculo del aductor exclusivamente", "B": "La línea intertrocantérea", "C": "La línea áspera", "D": "El trocánter menor"}, "answer": "C", "explanation": "Se bifurca hacia arriba y hacia abajo."}, {"id": "n07-3-q19", "category": "Rodilla y pierna", "question": "¿Qué porción del cuádriceps estabiliza la rótula frente al desplazamiento lateral?", "options": {"A": "Recto femoral", "B": "Vasto medial oblicuo", "C": "Vasto intermedio", "D": "Vasto lateral"}, "answer": "B", "explanation": "Su debilidad favorece la luxación rotuliana."}, {"id": "n07-3-q20", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué arteria discurre por el compartimento posterior profundo junto al peroné?", "options": {"A": "Tibial anterior", "B": "Peronea", "C": "Safena", "D": "Dorsal del pie"}, "answer": "B", "explanation": "Es rama del tronco tibioperoneo."}, {"id": "n07-3-q21", "category": "Rodilla y pierna", "question": "¿Qué bolsa comunica con la articulación de la rodilla y se distiende en los derrames?", "options": {"A": "Anserina", "B": "Infrarrotuliana superficial", "C": "Prerrotuliana", "D": "Suprarrotuliana"}, "answer": "D", "explanation": "Se aprecia en la lateral de rodilla por encima de la rótula."}, {"id": "n07-3-q22", "category": "Rodilla y pierna", "question": "¿Qué valora la telemetría de miembros inferiores?", "options": {"A": "La densidad ósea", "B": "Solo la rótula", "C": "Ejes y longitud de los miembros", "D": "Las partes blandas de la pantorrilla"}, "answer": "C", "explanation": "Incluye cadera, rodilla y tobillo en bipedestación."}, {"id": "n07-3-q23", "category": "Rodilla y pierna", "question": "¿Qué músculo se inserta en la cabeza del peroné junto al ligamento colateral lateral?", "options": {"A": "Semimembranoso", "B": "Sartorio", "C": "Bíceps femoral", "D": "Gastrocnemio medial"}, "answer": "C", "explanation": "Es palpable en la cara lateral de la rodilla."}, {"id": "n07-3-q24", "category": "Tobillo y pie", "question": "¿Qué nervio se comprime en el síndrome del túnel tarsiano?", "options": {"A": "Sural", "B": "Peroneo profundo", "C": "Safeno", "D": "Tibial"}, "answer": "D", "explanation": "El túnel está bajo el retináculo flexor, tras el maléolo medial."}, {"id": "n07-3-q25", "category": "Tobillo y pie", "question": "¿Qué arco plantar mantienen sobre todo el peroneo largo y el tibial posterior?", "options": {"A": "El longitudinal lateral exclusivamente", "B": "Ninguno", "C": "Solo el longitudinal medial anterior", "D": "El transverso"}, "answer": "D", "explanation": "Forman un estribo bajo la planta."}]}, {"id": "n07-4", "temaNum": 7, "temaLabel": "Secc. 7", "tema": "Miembro inferior", "group": "Bloque 7.1 · Cadera, muslo, rodilla, pierna, pie, vasos y nervios", "short": "Test 4", "title": "Secc. 7 · Miembro inferior · Test 4 de 8", "subtitle": "Netter · Secc. 7: 8 tests de 25 preguntas · Cadera, región glútea y muslo, Rodilla y pierna, Tobillo y pie, Vasos y nervios del miembro inferior · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Netter", "questions": [{"id": "n07-4-q01", "category": "Cadera, región glútea y muslo", "question": "¿Qué valor aproximado tiene el ángulo cervicodiafisario del fémur adulto?", "options": {"A": "125°", "B": "90°", "C": "150°", "D": "170°"}, "answer": "A", "explanation": "Si disminuye se habla de coxa vara y si aumenta, de coxa valga."}, {"id": "n07-4-q02", "category": "Cadera, región glútea y muslo", "question": "¿Qué músculos componen el cuádriceps?", "options": {"A": "Sartorio, grácil, semitendinoso y semimembranoso", "B": "Bíceps femoral, semimembranoso y poplíteo", "C": "Recto femoral y vastos lateral, medial e intermedio", "D": "Glúteos mayor, medio y menor y piriforme"}, "answer": "C", "explanation": "Es el extensor de la rodilla."}, {"id": "n07-4-q03", "category": "Rodilla y pierna", "question": "¿Qué membrana une la tibia y el peroné en toda su longitud?", "options": {"A": "La fascia lata", "B": "El ligamento deltoideo", "C": "La membrana interósea", "D": "El retináculo extensor"}, "answer": "C", "explanation": "Separa los compartimentos anterior y posterior."}, {"id": "n07-4-q04", "category": "Rodilla y pierna", "question": "¿Para qué se utiliza la proyección PA de Rosenberg?", "options": {"A": "Estudiar la tuberosidad de la tibia", "B": "Valorar el espacio femorotibial en carga", "C": "Ver la rótula en proyección axial", "D": "Ver la cabeza del peroné libre"}, "answer": "B", "explanation": "Se realiza en bipedestación con las rodillas flexionadas unos 45°."}, {"id": "n07-4-q05", "category": "Cadera, región glútea y muslo", "question": "¿Qué nervio inerva el músculo glúteo mayor?", "options": {"A": "Ciático", "B": "Glúteo superior", "C": "Femoral", "D": "Glúteo inferior"}, "answer": "D", "explanation": "Es el principal extensor de la cadera."}, {"id": "n07-4-q06", "category": "Vasos y nervios del miembro inferior", "question": "¿Dónde se palpa el pulso tibial posterior?", "options": {"A": "En el dorso del pie", "B": "Delante del maléolo lateral", "C": "Detrás del maléolo medial", "D": "En la fosa poplítea"}, "answer": "C", "explanation": "Entre el maléolo medial y el tendón de Aquiles."}, {"id": "n07-4-q07", "category": "Rodilla y pierna", "question": "¿Cuál es la dirección habitual de la luxación de la rótula?", "options": {"A": "Lateral", "B": "Superior", "C": "Inferior", "D": "Medial"}, "answer": "A", "explanation": "Se favorece por el valgo de la rodilla."}, {"id": "n07-4-q08", "category": "Tobillo y pie", "question": "¿Qué proyección muestra los sesamoideos del primer dedo del pie?", "options": {"A": "Dorsoplantar sin angulación del rayo", "B": "Tangencial con flexión dorsal de los dedos", "C": "Lateral del pie en carga", "D": "Oblicua lateral del pie a 30°"}, "answer": "B", "explanation": "Se sitúan bajo la cabeza del 1.er metatarsiano."}, {"id": "n07-4-q09", "category": "Cadera, región glútea y muslo", "question": "¿Qué proyección de cadera se hace en trauma sin mover el miembro afectado?", "options": {"A": "Lateral transversal (Danelius-Miller)", "B": "AP con abducción máxima", "C": "Oblicua con rotación externa", "D": "Axial en «rana» (Lauenstein)"}, "answer": "A", "explanation": "La posición en rana está contraindicada si se sospecha fractura."}, {"id": "n07-4-q10", "category": "Vasos y nervios del miembro inferior", "question": "¿En qué sentido conducen la sangre las venas perforantes normales?", "options": {"A": "En ambos sentidos por igual", "B": "No transportan sangre", "C": "Del profundo al superficial", "D": "Del sistema superficial al profundo"}, "answer": "D", "explanation": "Su incompetencia valvular contribuye a las varices."}, {"id": "n07-4-q11", "category": "Cadera, región glútea y muslo", "question": "¿Qué nervio inerva el cuádriceps femoral?", "options": {"A": "Glúteo inferior", "B": "Ciático", "C": "Obturador", "D": "Femoral"}, "answer": "D", "explanation": "Su tendón termina en la rótula y el ligamento rotuliano."}, {"id": "n07-4-q12", "category": "Tobillo y pie", "question": "¿Cuál es el arco más alto del pie?", "options": {"A": "Longitudinal lateral", "B": "Longitudinal medial", "C": "Transverso anterior", "D": "Transverso posterior"}, "answer": "B", "explanation": "Su descenso es el pie plano."}, {"id": "n07-4-q13", "category": "Rodilla y pierna", "question": "¿Qué menisco se lesiona con más frecuencia?", "options": {"A": "Ambos por igual", "B": "El menisco discoide", "C": "Lateral", "D": "Medial"}, "answer": "D", "explanation": "Está adherido al ligamento colateral medial y es menos móvil."}, {"id": "n07-4-q14", "category": "Rodilla y pierna", "question": "¿Qué tipo de articulación es la tibioperonea proximal?", "options": {"A": "Esferoidea", "B": "Sinovial plana", "C": "Bisagra", "D": "Sindesmosis"}, "answer": "B", "explanation": "La distal es una sindesmosis."}, {"id": "n07-4-q15", "category": "Tobillo y pie", "question": "¿Qué hueso del tarso se articula con las tres cuñas?", "options": {"A": "Navicular", "B": "Calcáneo", "C": "Cuboides", "D": "Astrágalo"}, "answer": "A", "explanation": "Por detrás se articula con la cabeza del astrágalo."}, {"id": "n07-4-q16", "category": "Rodilla y pierna", "question": "¿Qué bolsa se inflama en la «rodilla de beata»?", "options": {"A": "Poplítea", "B": "Anserina", "C": "Suprarrotuliana", "D": "Prerrotuliana"}, "answer": "D", "explanation": "Es subcutánea, delante de la rótula."}, {"id": "n07-4-q17", "category": "Vasos y nervios del miembro inferior", "question": "¿En qué ramas termina la arteria tibial posterior?", "options": {"A": "Circunflejas femorales", "B": "Peronea y sural", "C": "Plantares medial y lateral", "D": "Dorsal del pie y arqueada"}, "answer": "C", "explanation": "Lo hace por debajo del retináculo flexor."}, {"id": "n07-4-q18", "category": "Cadera, región glútea y muslo", "question": "¿Qué hueso es el más largo y fuerte del cuerpo?", "options": {"A": "Tibia", "B": "Fémur", "C": "Húmero", "D": "Peroné"}, "answer": "B", "explanation": "Su longitud es aproximadamente un cuarto de la talla."}, {"id": "n07-4-q19", "category": "Tobillo y pie", "question": "¿Cuánto se rota internamente el pie en la proyección AP de la mortaja?", "options": {"A": "15-20°", "B": "45°", "C": "90°", "D": "0°"}, "answer": "A", "explanation": "Así el maléolo lateral no se superpone al astrágalo."}, {"id": "n07-4-q20", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué produce la lesión del nervio peroneo común?", "options": {"A": "Pie caído con marcha en «steppage»", "B": "Anestesia de la planta", "C": "Imposibilidad de ponerse de puntillas", "D": "Pérdida del reflejo rotuliano"}, "answer": "A", "explanation": "Se paralizan los dorsiflexores y eversores."}, {"id": "n07-4-q21", "category": "Tobillo y pie", "question": "¿Qué tendón es el más medial en la cara anterior del tobillo?", "options": {"A": "Peroneo tercero", "B": "Extensor largo del dedo gordo", "C": "Extensor largo de los dedos", "D": "Tibial anterior"}, "answer": "D", "explanation": "Lateral a él discurren el extensor largo del dedo gordo y la arteria tibial anterior."}, {"id": "n07-4-q22", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué nervio inerva los músculos peroneos largo y corto?", "options": {"A": "Peroneo profundo", "B": "Safeno", "C": "Peroneo superficial", "D": "Tibial"}, "answer": "C", "explanation": "Son los principales eversores del pie."}, {"id": "n07-4-q23", "category": "Tobillo y pie", "question": "¿Cuántas capas forman los músculos plantares intrínsecos?", "options": {"A": "Dos", "B": "Cuatro", "C": "Tres", "D": "Seis"}, "answer": "B", "explanation": "Se describen de la más superficial a la más profunda."}, {"id": "n07-4-q24", "category": "Rodilla y pierna", "question": "¿Qué rayo se emplea en la lateral de rodilla para superponer los cóndilos femorales?", "options": {"A": "Angulación craneal de 30°", "B": "Rayo horizontal sin angulación siempre", "C": "Angulación caudal de 15°", "D": "Angulación craneal de 5-7°"}, "answer": "D", "explanation": "El cóndilo medial es más largo y se proyecta más bajo."}, {"id": "n07-4-q25", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué arteria recorre el conducto aductor?", "options": {"A": "Poplítea", "B": "Femoral profunda", "C": "Femoral", "D": "Obturatriz"}, "answer": "C", "explanation": "Al salir por el hiato aductor pasa a llamarse poplítea."}]}, {"id": "n07-5", "temaNum": 7, "temaLabel": "Secc. 7", "tema": "Miembro inferior", "group": "Bloque 7.1 · Cadera, muslo, rodilla, pierna, pie, vasos y nervios", "short": "Test 5", "title": "Secc. 7 · Miembro inferior · Test 5 de 8", "subtitle": "Netter · Secc. 7: 8 tests de 25 preguntas · Cadera, región glútea y muslo, Rodilla y pierna, Tobillo y pie, Vasos y nervios del miembro inferior · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Netter", "questions": [{"id": "n07-5-q01", "category": "Rodilla y pierna", "question": "¿Entre qué estructuras suele formarse el quiste de Baker?", "options": {"A": "Tibial anterior y tibia", "B": "Cuádriceps y fémur", "C": "Semimembranoso y gastrocnemio medial", "D": "Bíceps femoral y gastrocnemio lateral"}, "answer": "C", "explanation": "Es un quiste poplíteo comunicado con la articulación."}, {"id": "n07-5-q02", "category": "Tobillo y pie", "question": "¿Qué forma la mortaja del tobillo?", "options": {"A": "El peroné y el calcáneo", "B": "El navicular y el cuboides", "C": "La tibia distal y los dos maléolos", "D": "El calcáneo y el astrágalo"}, "answer": "C", "explanation": "En ella se encaja la tróclea del astrágalo."}, {"id": "n07-5-q03", "category": "Tobillo y pie", "question": "¿Qué tendón se rompe con más frecuencia en el tobillo de deportistas de mediana edad?", "options": {"A": "Aquíleo", "B": "Extensor largo del dedo gordo", "C": "Peroneo corto", "D": "Tibial anterior"}, "answer": "A", "explanation": "Suele romperse unos centímetros por encima de su inserción."}, {"id": "n07-5-q04", "category": "Vasos y nervios del miembro inferior", "question": "¿Dónde se palpa el pulso femoral?", "options": {"A": "Bajo el punto medio del ligamento inguinal", "B": "En la cara medial de la rodilla", "C": "En el vértice del triángulo femoral", "D": "Sobre el trocánter mayor"}, "answer": "A", "explanation": "Se comprime contra la cabeza femoral."}, {"id": "n07-5-q05", "category": "Tobillo y pie", "question": "¿Cuál es el hueso más grande del tarso?", "options": {"A": "Calcáneo", "B": "Navicular", "C": "Astrágalo", "D": "Cuboides"}, "answer": "A", "explanation": "Forma el talón y recibe el tendón de Aquiles."}, {"id": "n07-5-q06", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué nervio inerva los músculos isquiotibiales salvo la cabeza corta del bíceps?", "options": {"A": "Femoral por su ramo posterior", "B": "Porción tibial del ciático", "C": "Glúteo inferior", "D": "Peroneo común del ciático"}, "answer": "B", "explanation": "La cabeza corta depende del peroneo común."}, {"id": "n07-5-q07", "category": "Cadera, región glútea y muslo", "question": "¿Qué función principal tienen los glúteos medio y menor?", "options": {"A": "Abducir y estabilizar la pelvis", "B": "Extender la rodilla al caminar", "C": "Flexionar la cadera al subir", "D": "Aducir el muslo en carga"}, "answer": "A", "explanation": "Su debilidad produce el signo de Trendelenburg."}, {"id": "n07-5-q08", "category": "Tobillo y pie", "question": "¿Qué hueso accesorio se sitúa por detrás del astrágalo?", "options": {"A": "Navicular accesorio", "B": "Fabela", "C": "Os trigonum", "D": "Os peroneum"}, "answer": "C", "explanation": "No debe confundirse con una fractura."}, {"id": "n07-5-q09", "category": "Cadera, región glútea y muslo", "question": "¿Por qué se rotan internamente los pies 15-20° en la AP de cadera?", "options": {"A": "Para abrir la articulación sacroilíaca", "B": "Para mostrar el cuello femoral en toda su longitud", "C": "Para reducir la dosis gonadal", "D": "Para ver de perfil el trocánter menor"}, "answer": "B", "explanation": "Compensa la anteversión del cuello femoral."}, {"id": "n07-5-q10", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué arteria forma el arco dorsal (arqueada) del pie?", "options": {"A": "Dorsal del pie", "B": "Plantar lateral", "C": "Peronea", "D": "Tibial posterior"}, "answer": "A", "explanation": "Da las metatarsianas dorsales."}, {"id": "n07-5-q11", "category": "Cadera, región glútea y muslo", "question": "¿Qué estructura cierra parcialmente el acetábulo por abajo?", "options": {"A": "El ligamento sacroespinoso", "B": "El ligamento transverso del acetábulo", "C": "El labrum en su parte lateral", "D": "El ligamento iliofemoral anterior"}, "answer": "B", "explanation": "Salva la escotadura acetabular."}, {"id": "n07-5-q12", "category": "Cadera, región glútea y muslo", "question": "¿Qué nervio inerva la mayoría de los músculos aductores del muslo?", "options": {"A": "Peroneo común", "B": "Obturador", "C": "Femoral", "D": "Glúteo superior"}, "answer": "B", "explanation": "La porción isquiotibial del aductor mayor la inerva el ciático."}, {"id": "n07-5-q13", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué prueba de imagen es de primera elección ante sospecha de trombosis venosa profunda?", "options": {"A": "Flebografía", "B": "Gammagrafía ósea", "C": "Radiografía simple", "D": "Ecografía Doppler"}, "answer": "D", "explanation": "La vena trombosada no se comprime con el transductor."}, {"id": "n07-5-q14", "category": "Cadera, región glútea y muslo", "question": "¿Qué proyecciones permiten valorar las columnas del acetábulo?", "options": {"A": "Inlet y outlet", "B": "Lauenstein", "C": "Grashey", "D": "Oblicuas de Judet"}, "answer": "D", "explanation": "Se giran 45° alar y obturatriz."}, {"id": "n07-5-q15", "category": "Tobillo y pie", "question": "¿Qué músculo intrínseco ocupa el dorso del pie?", "options": {"A": "Extensor corto de los dedos", "B": "Cuadrado plantar", "C": "Abductor del dedo gordo", "D": "Flexor corto de los dedos"}, "answer": "A", "explanation": "Es el único vientre muscular palpable en el dorso."}, {"id": "n07-5-q16", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué arterias forman el arco plantar profundo?", "options": {"A": "La tibial anterior y la peronea", "B": "La poplítea y la sural", "C": "La plantar medial y la safena", "D": "La plantar lateral y la dorsal del pie"}, "answer": "D", "explanation": "Da las arterias metatarsianas plantares."}, {"id": "n07-5-q17", "category": "Rodilla y pierna", "question": "¿Qué forma tiene el menisco lateral?", "options": {"A": "En C abierta", "B": "Lineal", "C": "Triangular", "D": "Casi circular"}, "answer": "D", "explanation": "Es más pequeño y móvil que el medial."}, {"id": "n07-5-q18", "category": "Tobillo y pie", "question": "¿Qué ligamento sostiene la cabeza del astrágalo en el arco medial?", "options": {"A": "Plantar corto", "B": "Calcaneonavicular plantar", "C": "Deltoideo superficial", "D": "Talofibular anterior"}, "answer": "B", "explanation": "Es el ligamento «en resorte», apoyado por el tendón del tibial posterior."}, {"id": "n07-5-q19", "category": "Tobillo y pie", "question": "¿Qué hueso forma el talón?", "options": {"A": "Astrágalo", "B": "Calcáneo", "C": "Cuboides", "D": "Navicular"}, "answer": "B", "explanation": "Su tuberosidad apoya en el suelo."}, {"id": "n07-5-q20", "category": "Rodilla y pierna", "question": "¿Dónde se originan las cabezas del gastrocnemio?", "options": {"A": "En la rótula", "B": "En la tibia y el peroné", "C": "En los cóndilos femorales", "D": "En la tuberosidad isquiática"}, "answer": "C", "explanation": "Por eso flexiona también la rodilla."}, {"id": "n07-5-q21", "category": "Rodilla y pierna", "question": "¿Qué superficie del fémur se articula con la rótula?", "options": {"A": "La línea áspera", "B": "La fosa intercondílea", "C": "El epicóndilo lateral", "D": "La tróclea femoral"}, "answer": "D", "explanation": "Su displasia favorece la inestabilidad rotuliana."}, {"id": "n07-5-q22", "category": "Rodilla y pierna", "question": "¿Qué flexión se emplea en la lateral de rodilla?", "options": {"A": "60-70°", "B": "0°", "C": "20-30°", "D": "90°"}, "answer": "C", "explanation": "Más flexión tensa el cuádriceps y desplaza la rótula."}, {"id": "n07-5-q23", "category": "Cadera, región glútea y muslo", "question": "¿Qué actitud del miembro sugiere fractura de cadera?", "options": {"A": "Acortamiento y rotación externa", "B": "Alargamiento y rotación interna", "C": "Aducción y extensión forzada", "D": "Abducción y flexión"}, "answer": "A", "explanation": "En ese caso no debe intentarse la rotación interna."}, {"id": "n07-5-q24", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué territorio cutáneo inerva el nervio peroneo profundo?", "options": {"A": "La cara lateral de la pierna", "B": "La planta del pie", "C": "El primer espacio interdigital dorsal", "D": "El dorso del pie entero"}, "answer": "C", "explanation": "Motoramente inerva el compartimento anterior."}, {"id": "n07-5-q25", "category": "Rodilla y pierna", "question": "¿Qué músculos ocupan el compartimento anterior de la pierna?", "options": {"A": "Gastrocnemio y sóleo", "B": "Peroneos largo y corto", "C": "Tibial posterior y flexores largos", "D": "Tibial anterior y extensores largos"}, "answer": "D", "explanation": "Los inerva el nervio peroneo profundo."}]}, {"id": "n07-6", "temaNum": 7, "temaLabel": "Secc. 7", "tema": "Miembro inferior", "group": "Bloque 7.1 · Cadera, muslo, rodilla, pierna, pie, vasos y nervios", "short": "Test 6", "title": "Secc. 7 · Miembro inferior · Test 6 de 8", "subtitle": "Netter · Secc. 7: 8 tests de 25 preguntas · Cadera, región glútea y muslo, Rodilla y pierna, Tobillo y pie, Vasos y nervios del miembro inferior · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Netter", "questions": [{"id": "n07-6-q01", "category": "Tobillo y pie", "question": "¿Dónde se inserta el peroneo largo tras cruzar la planta?", "options": {"A": "Tuberosidad del navicular", "B": "Base del 5.º metatarsiano", "C": "Cara medial del calcáneo", "D": "Base del 1.er metatarsiano y cuña medial"}, "answer": "D", "explanation": "Discurre por el surco del cuboides."}, {"id": "n07-6-q02", "category": "Cadera, región glútea y muslo", "question": "¿Qué técnica de imagen se usa para valorar la displasia de cadera en el lactante pequeño?", "options": {"A": "Gammagrafía", "B": "Radiografía AP", "C": "Ecografía", "D": "TC"}, "answer": "C", "explanation": "La cabeza femoral aún no está osificada en los primeros meses."}, {"id": "n07-6-q03", "category": "Tobillo y pie", "question": "¿Qué hueso del tarso presenta un surco para el tendón del peroneo largo?", "options": {"A": "Navicular", "B": "Astrágalo", "C": "Cuboides", "D": "Cuña medial"}, "answer": "C", "explanation": "El tendón pasa a la planta por ese surco."}, {"id": "n07-6-q04", "category": "Cadera, región glútea y muslo", "question": "¿Qué nervio pasa habitualmente por debajo del piriforme?", "options": {"A": "Obturador", "B": "Femoral", "C": "Ciático", "D": "Glúteo superior"}, "answer": "C", "explanation": "A veces lo atraviesa, lo que puede causar el síndrome piriforme."}, {"id": "n07-6-q05", "category": "Rodilla y pierna", "question": "¿Qué desplazamiento de la tibia impide el ligamento cruzado anterior?", "options": {"A": "Rotación externa máxima", "B": "Anterior respecto al fémur", "C": "Posterior respecto al fémur", "D": "Lateral en extensión"}, "answer": "B", "explanation": "Se explora con la prueba del cajón anterior y de Lachman."}, {"id": "n07-6-q06", "category": "Tobillo y pie", "question": "¿Qué deformidad consiste en la desviación lateral del primer dedo?", "options": {"A": "Hallux rigidus", "B": "Dedo en martillo", "C": "Hallux valgus", "D": "Pie cavo"}, "answer": "C", "explanation": "Se acompaña de prominencia medial de la cabeza del 1.er metatarsiano."}, {"id": "n07-6-q07", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué posición ocupa la arteria poplítea en la fosa poplítea?", "options": {"A": "Lateral al nervio peroneo", "B": "La más superficial", "C": "Dentro del gastrocnemio", "D": "La más profunda, junto al fémur"}, "answer": "D", "explanation": "Por eso se lesiona en luxaciones de rodilla."}, {"id": "n07-6-q08", "category": "Rodilla y pierna", "question": "¿Qué hueso de la pierna soporta la mayor parte del peso?", "options": {"A": "Peroné", "B": "Tibia", "C": "Rótula", "D": "Astrágalo"}, "answer": "B", "explanation": "El peroné sirve sobre todo de inserción muscular."}, {"id": "n07-6-q09", "category": "Tobillo y pie", "question": "¿Qué tendón discurre por debajo del sustentáculo del astrágalo?", "options": {"A": "Extensor largo de los dedos", "B": "Flexor largo del dedo gordo", "C": "Tibial anterior", "D": "Peroneo corto"}, "answer": "B", "explanation": "El sustentáculo es una apófisis medial del calcáneo."}, {"id": "n07-6-q10", "category": "Rodilla y pierna", "question": "¿Qué forma la eminencia intercondílea de la tibia?", "options": {"A": "La cabeza del peroné", "B": "Los tubérculos intercondíleos", "C": "Los cóndilos del fémur", "D": "La tuberosidad de la tibia"}, "answer": "B", "explanation": "Separa las superficies articulares de la meseta tibial."}, {"id": "n07-6-q11", "category": "Cadera, región glútea y muslo", "question": "¿Qué arteria aporta la principal irrigación a la cabeza femoral del adulto?", "options": {"A": "Arteria del ligamento redondo", "B": "Glútea inferior", "C": "Femoral superficial", "D": "Circunfleja femoral medial"}, "answer": "D", "explanation": "Sus ramas ascienden por el cuello bajo la cápsula."}, {"id": "n07-6-q12", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué nervio recoge la sensibilidad de la mayor parte del dorso del pie?", "options": {"A": "Safeno", "B": "Peroneo profundo", "C": "Peroneo superficial", "D": "Tibial"}, "answer": "C", "explanation": "Atraviesa la fascia en el tercio inferior de la pierna."}, {"id": "n07-6-q13", "category": "Vasos y nervios del miembro inferior", "question": "¿Cómo se palpa mejor el pulso poplíteo?", "options": {"A": "En decúbito prono con el pie en flexión plantar", "B": "Con el muslo en abducción máxima", "C": "Con la rodilla flexionada", "D": "Con la rodilla en hiperextensión"}, "answer": "C", "explanation": "La flexión relaja la fascia poplítea."}, {"id": "n07-6-q14", "category": "Tobillo y pie", "question": "¿Qué movimientos permite la articulación talocrural?", "options": {"A": "Abducción y aducción", "B": "Rotación interna y externa", "C": "Inversión y eversión", "D": "Flexión dorsal y flexión plantar"}, "answer": "D", "explanation": "La inversión y eversión ocurren en la subastragalina."}, {"id": "n07-6-q15", "category": "Rodilla y pierna", "question": "¿Qué nervio inerva el compartimento lateral de la pierna?", "options": {"A": "Safeno", "B": "Tibial", "C": "Peroneo profundo", "D": "Peroneo superficial"}, "answer": "D", "explanation": "Contiene los peroneos largo y corto."}, {"id": "n07-6-q16", "category": "Rodilla y pierna", "question": "¿Qué estructura queda libre de superposición en la AP oblicua medial (rotación interna) de rodilla?", "options": {"A": "La cabeza del peroné", "B": "El cóndilo femoral medial", "C": "La tuberosidad tibial", "D": "La rótula en axial"}, "answer": "A", "explanation": "Se abre la articulación tibioperonea proximal."}, {"id": "n07-6-q17", "category": "Tobillo y pie", "question": "¿Qué huesos forman la columna medial del pie?", "options": {"A": "Calcáneo, cuboides y dos últimos metatarsianos", "B": "Astrágalo, navicular, cuñas y tres primeros metatarsianos", "C": "Solo las falanges", "D": "Tibia y peroné"}, "answer": "B", "explanation": "La columna lateral es más rígida y apoya en el suelo."}, {"id": "n07-6-q18", "category": "Cadera, región glútea y muslo", "question": "¿Qué nervio inerva los glúteos medio y menor?", "options": {"A": "Glúteo superior", "B": "Glúteo inferior", "C": "Femoral", "D": "Obturador"}, "answer": "A", "explanation": "También inerva el tensor de la fascia lata."}, {"id": "n07-6-q19", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué nervio acompaña a la vena safena magna en la pierna?", "options": {"A": "Safeno", "B": "Tibial", "C": "Sural", "D": "Peroneo común"}, "answer": "A", "explanation": "Puede lesionarse en la extracción de la safena."}, {"id": "n07-6-q20", "category": "Vasos y nervios del miembro inferior", "question": "En la flebografía de miembro inferior, ¿para qué se coloca un torniquete en el tobillo?", "options": {"A": "Para dirigir el contraste al sistema venoso profundo", "B": "Para opacificar las arterias de la pierna", "C": "Para evitar el dolor durante la inyección", "D": "Para reducir la dosis de radiación"}, "answer": "A", "explanation": "El contraste se inyecta en una vena del dorso del pie."}, {"id": "n07-6-q21", "category": "Tobillo y pie", "question": "¿Qué estructura forma el techo del túnel tarsiano?", "options": {"A": "El ligamento deltoideo profundo", "B": "El retináculo flexor", "C": "El retináculo extensor superior", "D": "La aponeurosis plantar"}, "answer": "B", "explanation": "Se extiende del maléolo medial al calcáneo."}, {"id": "n07-6-q22", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué nervio cutáneo de la cara posterior del muslo procede del plexo sacro?", "options": {"A": "Safeno", "B": "Cutáneo femoral posterior", "C": "Cutáneo femoral lateral", "D": "Genitofemoral"}, "answer": "B", "explanation": "Desciende bajo el glúteo mayor junto al ciático."}, {"id": "n07-6-q23", "category": "Cadera, región glútea y muslo", "question": "¿Qué músculos forman el grupo isquiotibial?", "options": {"A": "Sartorio, grácil y semitendinoso", "B": "Recto femoral y los tres vastos", "C": "Aductores largo, corto y mayor", "D": "Bíceps femoral, semitendinoso y semimembranoso"}, "answer": "D", "explanation": "Se originan en la tuberosidad isquiática."}, {"id": "n07-6-q24", "category": "Cadera, región glútea y muslo", "question": "¿Qué sucede si fallan los abductores de la cadera durante la marcha?", "options": {"A": "La pelvis cae hacia el lado del miembro elevado", "B": "El pie cae durante la fase de balanceo", "C": "No se puede flexionar la cadera al avanzar", "D": "La rodilla no puede extenderse en el apoyo"}, "answer": "A", "explanation": "Es el signo de Trendelenburg."}, {"id": "n07-6-q25", "category": "Rodilla y pierna", "question": "De superficial a profundo, ¿cómo se disponen las estructuras de la fosa poplítea?", "options": {"A": "Nervio tibial, vena y arteria", "B": "Arteria, vena y nervio tibial", "C": "Arteria, nervio tibial y vena", "D": "Vena, nervio tibial y arteria"}, "answer": "A", "explanation": "La arteria es la más profunda, junto al fémur."}]}, {"id": "n07-7", "temaNum": 7, "temaLabel": "Secc. 7", "tema": "Miembro inferior", "group": "Bloque 7.1 · Cadera, muslo, rodilla, pierna, pie, vasos y nervios", "short": "Test 7", "title": "Secc. 7 · Miembro inferior · Test 7 de 8", "subtitle": "Netter · Secc. 7: 8 tests de 25 preguntas · Cadera, región glútea y muslo, Rodilla y pierna, Tobillo y pie, Vasos y nervios del miembro inferior · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Netter", "questions": [{"id": "n07-7-q01", "category": "Rodilla y pierna", "question": "¿Qué muestra la proyección del túnel intercondíleo?", "options": {"A": "La rótula en proyección axial", "B": "El tendón rotuliano completo", "C": "La fosa intercondílea femoral", "D": "La cabeza y el cuello del peroné"}, "answer": "C", "explanation": "Puede realizarse con los métodos de Holmblad o Camp-Coventry."}, {"id": "n07-7-q02", "category": "Rodilla y pierna", "question": "¿Dónde se inserta el ligamento cruzado anterior en el fémur?", "options": {"A": "En la cara medial del cóndilo lateral", "B": "En la cara lateral del cóndilo medial", "C": "En la tróclea femoral", "D": "En el epicóndilo medial"}, "answer": "A", "explanation": "En la tibia se fija en el área intercondílea anterior."}, {"id": "n07-7-q03", "category": "Cadera, región glútea y muslo", "question": "¿Qué zona de la nalga es segura para la inyección intramuscular?", "options": {"A": "El cuadrante inferomedial", "B": "El cuadrante superoexterno", "C": "El centro de la nalga", "D": "El pliegue glúteo"}, "answer": "B", "explanation": "Así se evita el nervio ciático."}, {"id": "n07-7-q04", "category": "Rodilla y pierna", "question": "¿Qué músculos forman el compartimento posterior superficial de la pierna?", "options": {"A": "Tibial anterior y extensor de los dedos", "B": "Tibial posterior y flexores largos", "C": "Gastrocnemio, sóleo y plantar", "D": "Peroneos largo y corto"}, "answer": "C", "explanation": "Se insertan en el calcáneo por el tendón de Aquiles."}, {"id": "n07-7-q05", "category": "Vasos y nervios del miembro inferior", "question": "¿De qué arteria es continuación la arteria dorsal del pie?", "options": {"A": "Tibial anterior", "B": "Peronea", "C": "Plantar medial", "D": "Tibial posterior"}, "answer": "A", "explanation": "Cambia de nombre al cruzar el tobillo."}, {"id": "n07-7-q06", "category": "Cadera, región glútea y muslo", "question": "¿Qué estructura ósea sirve de origen a los isquiotibiales?", "options": {"A": "Tuberosidad isquiática", "B": "Espina ilíaca anterosuperior", "C": "Espina isquiática", "D": "Trocánter mayor"}, "answer": "A", "explanation": "Las avulsiones son frecuentes en deportistas jóvenes."}, {"id": "n07-7-q07", "category": "Vasos y nervios del miembro inferior", "question": "¿En qué nervios termina el nervio tibial en el pie?", "options": {"A": "Sural y safeno", "B": "Peroneo superficial y profundo", "C": "Plantares medial y lateral", "D": "Calcáneo y dorsal"}, "answer": "C", "explanation": "Inervan los músculos y la piel de la planta."}, {"id": "n07-7-q08", "category": "Vasos y nervios del miembro inferior", "question": "¿Cómo se disponen las venas profundas de la pierna?", "options": {"A": "No existen venas profundas", "B": "Una sola vena impar", "C": "Solo en el compartimento anterior", "D": "Pares, acompañando a cada arteria"}, "answer": "D", "explanation": "Son las tibiales anteriores, tibiales posteriores y peroneas."}, {"id": "n07-7-q09", "category": "Rodilla y pierna", "question": "¿Qué estructura forma el maléolo medial?", "options": {"A": "El astrágalo", "B": "El peroné", "C": "El calcáneo", "D": "La tibia"}, "answer": "D", "explanation": "El maléolo lateral lo forma el peroné."}, {"id": "n07-7-q10", "category": "Cadera, región glútea y muslo", "question": "¿Qué une la línea de Shenton en la radiografía de pelvis?", "options": {"A": "El trocánter mayor con la espina ilíaca anterosuperior", "B": "El techo del acetábulo con la sínfisis del pubis", "C": "El borde medial del cuello femoral y el borde superior del obturado", "D": "Los puntos más altos de ambas crestas ilíacas"}, "answer": "C", "explanation": "Es un arco continuo; su ruptura sugiere luxación o fractura."}, {"id": "n07-7-q11", "category": "Tobillo y pie", "question": "¿Dónde se inserta la aponeurosis plantar por detrás?", "options": {"A": "En la tuberosidad del calcáneo", "B": "En la cabeza del astrágalo", "C": "En la tuberosidad del navicular", "D": "En el vértice del maléolo medial"}, "answer": "A", "explanation": "Su inflamación es la fascitis plantar."}, {"id": "n07-7-q12", "category": "Tobillo y pie", "question": "¿Qué particularidad tiene el astrágalo?", "options": {"A": "Es el hueso más grande del tarso", "B": "No tiene inserciones musculares", "C": "Es un hueso sesamoideo", "D": "No se articula con el calcáneo"}, "answer": "B", "explanation": "Su irrigación precaria favorece la necrosis tras fracturas."}, {"id": "n07-7-q13", "category": "Rodilla y pierna", "question": "¿Qué músculos limitan por arriba la fosa poplítea?", "options": {"A": "Gastrocnemios medial y lateral con el plantar", "B": "Cuádriceps femoral y sartorio", "C": "Sóleo y músculo plantar delgado", "D": "Bíceps femoral y semitendinoso-semimembranoso"}, "answer": "D", "explanation": "Por abajo la limitan las dos cabezas del gastrocnemio."}, {"id": "n07-7-q14", "category": "Cadera, región glútea y muslo", "question": "¿Por qué las fracturas subcapitales del fémur pueden causar necrosis avascular?", "options": {"A": "Interrumpen los vasos retinaculares", "B": "Lesionan el nervio ciático", "C": "Rompen el ligamento inguinal", "D": "Comprimen la vena femoral común"}, "answer": "A", "explanation": "Esos vasos ascienden por el cuello; el ligamento redondo no basta para irrigar la cabeza."}, {"id": "n07-7-q15", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué territorio drenan los nódulos inguinales superficiales?", "options": {"A": "El miembro superior y la mama", "B": "Exclusivamente el testículo", "C": "Las vísceras pélvicas profundas", "D": "Miembro inferior superficial y periné"}, "answer": "D", "explanation": "También la piel de la pared abdominal infraumbilical."}, {"id": "n07-7-q16", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué vena se forma por la unión de las venas tibiales y discurre por la fosa poplítea?", "options": {"A": "Femoral profunda", "B": "Ilíaca externa", "C": "Safena magna", "D": "Poplítea"}, "answer": "D", "explanation": "Es superficial a la arteria poplítea."}, {"id": "n07-7-q17", "category": "Vasos y nervios del miembro inferior", "question": "¿Dónde comienza la arteria femoral?", "options": {"A": "En el anillo femoral profundo", "B": "Al pasar bajo el ligamento inguinal", "C": "En el hiato aductor", "D": "En la bifurcación aórtica"}, "answer": "B", "explanation": "Es la continuación de la ilíaca externa."}, {"id": "n07-7-q18", "category": "Cadera, región glútea y muslo", "question": "¿Qué músculo forma el borde lateral del triángulo femoral?", "options": {"A": "Iliopsoas", "B": "Pectíneo", "C": "Sartorio", "D": "Aductor largo"}, "answer": "C", "explanation": "El aductor largo forma el borde medial."}, {"id": "n07-7-q19", "category": "Tobillo y pie", "question": "¿Qué angulación lleva la proyección axial plantodorsal del calcáneo?", "options": {"A": "Caudal de unos 40°", "B": "Craneal de unos 40°", "C": "Ninguna", "D": "Craneal de unos 10°"}, "answer": "B", "explanation": "El rayo entra por la planta del pie."}, {"id": "n07-7-q20", "category": "Tobillo y pie", "question": "¿Dónde se inserta el peroneo corto?", "options": {"A": "Base del 1.er metatarsiano", "B": "Base del 5.º metatarsiano", "C": "Cuña medial", "D": "Astrágalo"}, "answer": "B", "explanation": "Su tracción puede arrancar la apófisis estiloides del 5.º metatarsiano."}, {"id": "n07-7-q21", "category": "Tobillo y pie", "question": "¿Qué falange falta en el primer dedo del pie?", "options": {"A": "La proximal", "B": "Ninguna", "C": "La media", "D": "La distal"}, "answer": "C", "explanation": "El primer dedo tiene solo dos falanges."}, {"id": "n07-7-q22", "category": "Cadera, región glútea y muslo", "question": "¿Qué porción del isquiotibial inerva el peroneo común y no el tibial?", "options": {"A": "Semimembranoso", "B": "Cabeza corta del bíceps femoral", "C": "Semitendinoso", "D": "Cabeza larga del bíceps"}, "answer": "B", "explanation": "Es la única que no nace en la tuberosidad isquiática."}, {"id": "n07-7-q23", "category": "Rodilla y pierna", "question": "¿Qué tipo de articulación es la rodilla?", "options": {"A": "Sinovial trocoide", "B": "Sinovial esferoidea", "C": "Sinovial bicondílea", "D": "Sinovial plana"}, "answer": "C", "explanation": "Funciona como una bisagra modificada que permite algo de rotación en flexión."}, {"id": "n07-7-q24", "category": "Tobillo y pie", "question": "¿Qué metatarsianos se afectan más en las fracturas por estrés?", "options": {"A": "2.º y 3.º", "B": "Solo el 5.º", "C": "1.º y 5.º", "D": "Solo el 1.º"}, "answer": "A", "explanation": "Se conocen como fracturas de marcha."}, {"id": "n07-7-q25", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué vena superficial se utiliza con frecuencia como injerto en la cirugía coronaria?", "options": {"A": "Safena parva", "B": "Femoral", "C": "Poplítea", "D": "Safena magna"}, "answer": "D", "explanation": "Es la vena más larga del cuerpo."}]}, {"id": "n07-8", "temaNum": 7, "temaLabel": "Secc. 7", "tema": "Miembro inferior", "group": "Bloque 7.1 · Cadera, muslo, rodilla, pierna, pie, vasos y nervios", "short": "Test 8", "title": "Secc. 7 · Miembro inferior · Test 8 de 8", "subtitle": "Netter · Secc. 7: 8 tests de 25 preguntas · Cadera, región glútea y muslo, Rodilla y pierna, Tobillo y pie, Vasos y nervios del miembro inferior · Explicación tras cada respuesta · Sin imágenes", "brand": "OPE Técnico/a Radiodiagnóstico · Netter", "questions": [{"id": "n07-8-q01", "category": "Rodilla y pierna", "question": "¿Qué desplazamiento de la tibia impide el ligamento cruzado posterior?", "options": {"A": "Rotación interna", "B": "Medial en flexión", "C": "Posterior respecto al fémur", "D": "Anterior respecto al fémur"}, "answer": "C", "explanation": "Es más grueso y fuerte que el anterior."}, {"id": "n07-8-q02", "category": "Cadera, región glútea y muslo", "question": "¿Cuál de estos músculos es un rotador externo corto de la cadera?", "options": {"A": "Tensor de la fascia lata", "B": "Glúteo menor", "C": "Piriforme", "D": "Pectíneo"}, "answer": "C", "explanation": "También gemelos, obturador interno, obturador externo y cuadrado femoral."}, {"id": "n07-8-q03", "category": "Tobillo y pie", "question": "¿Cómo se angula el rayo en la proyección dorsoplantar del pie?", "options": {"A": "Unos 10° hacia el talón", "B": "Unos 30° hacia los dedos", "C": "Sin angulación posible", "D": "Unos 45° hacia el talón"}, "answer": "A", "explanation": "Queda perpendicular a los metatarsianos."}, {"id": "n07-8-q04", "category": "Cadera, región glútea y muslo", "question": "¿Qué límites tiene el triángulo femoral (de Scarpa)?", "options": {"A": "Cresta ilíaca, glúteo medio y sartorio", "B": "Ligamento inguinal, recto femoral y grácil", "C": "Tuberosidad isquiática y aductores", "D": "Ligamento inguinal, sartorio y aductor largo"}, "answer": "D", "explanation": "Su vértice se continúa con el conducto aductor."}, {"id": "n07-8-q05", "category": "Cadera, región glútea y muslo", "question": "¿Qué tipo de articulación es la coxofemoral?", "options": {"A": "Cartilaginosa", "B": "Sinovial esferoidea", "C": "Sinovial en bisagra", "D": "Sinovial en silla"}, "answer": "B", "explanation": "Es muy estable por la profundidad del acetábulo."}, {"id": "n07-8-q06", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué posición tiene la vena femoral respecto a la arteria en la ingle?", "options": {"A": "Posterior", "B": "Medial", "C": "Anterior", "D": "Lateral"}, "answer": "B", "explanation": "Se usa para accesos venosos centrales."}, {"id": "n07-8-q07", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué músculos inerva el nervio femoral?", "options": {"A": "Aductores, grácil y pectíneo", "B": "Cuádriceps, sartorio e ilíaco", "C": "Isquiotibiales y aductor mayor", "D": "Glúteos medio, menor y mayor"}, "answer": "B", "explanation": "También inerva el pectíneo en la mayoría de los casos."}, {"id": "n07-8-q08", "category": "Cadera, región glútea y muslo", "question": "¿Dónde se insertan los isquiotibiales mediales?", "options": {"A": "En el trocánter mayor", "B": "En la rótula", "C": "En la cabeza del peroné", "D": "En la tibia"}, "answer": "D", "explanation": "El bíceps femoral se inserta en la cabeza del peroné."}, {"id": "n07-8-q09", "category": "Tobillo y pie", "question": "¿Qué ángulo se mide en la lateral de calcáneo para valorar fracturas?", "options": {"A": "Ángulo cervicodiafisario", "B": "Ángulo de Cobb", "C": "Ángulo de Böhler", "D": "Ángulo de carga"}, "answer": "C", "explanation": "Su valor normal está entre 20 y 40°."}, {"id": "n07-8-q10", "category": "Rodilla y pierna", "question": "¿Qué tendón de la pierna es palpable detrás de la rodilla en su lado lateral?", "options": {"A": "Grácil", "B": "Semitendinoso", "C": "Sartorio", "D": "Bíceps femoral"}, "answer": "D", "explanation": "Se inserta en la cabeza del peroné."}, {"id": "n07-8-q11", "category": "Tobillo y pie", "question": "¿Qué proyección se emplea para valorar la sindesmosis y la mortaja tras un esguince grave?", "options": {"A": "Dorsoplantar", "B": "Lateral de pie", "C": "AP de mortaja", "D": "Axial de calcáneo"}, "answer": "C", "explanation": "Debe verse un espacio articular uniforme alrededor del astrágalo."}, {"id": "n07-8-q12", "category": "Rodilla y pierna", "question": "¿Qué es la fabela?", "options": {"A": "Un osteofito de la meseta tibial", "B": "Un sesamoideo en el gastrocnemio lateral", "C": "Un fragmento de menisco calcificado", "D": "Una fractura por avulsión de la rótula"}, "answer": "B", "explanation": "No debe confundirse con un cuerpo libre articular."}, {"id": "n07-8-q13", "category": "Rodilla y pierna", "question": "¿Qué músculos forman el tendón calcáneo (de Aquiles)?", "options": {"A": "Gastrocnemio y sóleo", "B": "Plantar y poplíteo", "C": "Flexor largo del dedo gordo y de los dedos", "D": "Tibial posterior y peroneo largo"}, "answer": "A", "explanation": "Se inserta en la tuberosidad del calcáneo."}, {"id": "n07-8-q14", "category": "Rodilla y pierna", "question": "¿Qué ligamento colateral de la rodilla es extracapsular y en forma de cordón?", "options": {"A": "Cruzado anterior", "B": "Rotuliano", "C": "Colateral medial (tibial)", "D": "Colateral lateral (peroneo)"}, "answer": "D", "explanation": "El medial es ancho y se fusiona con la cápsula."}, {"id": "n07-8-q15", "category": "Vasos y nervios del miembro inferior", "question": "¿Por qué se punciona la arteria femoral sobre la cabeza del fémur en los cateterismos?", "options": {"A": "Porque allí es más profunda y protegida", "B": "Porque en ese tramo no da ramas", "C": "Para evitar lesionar la vena safena", "D": "Para poder comprimirla al retirar el catéter"}, "answer": "D", "explanation": "La cabeza femoral sirve de plano duro de compresión."}, {"id": "n07-8-q16", "category": "Tobillo y pie", "question": "¿Cuántos huesos tiene cada pie?", "options": {"A": "26", "B": "14", "C": "33", "D": "20"}, "answer": "A", "explanation": "7 tarsianos, 5 metatarsianos y 14 falanges."}, {"id": "n07-8-q17", "category": "Cadera, región glútea y muslo", "question": "¿Qué proyección de cadera en abducción y rotación externa se usa sin traumatismo?", "options": {"A": "Axial en «rana» (Lauenstein)", "B": "Proyección de Judet", "C": "AP con rotación interna", "D": "Lateral transversal"}, "answer": "A", "explanation": "Es habitual en pediatría para la epifisiólisis."}, {"id": "n07-8-q18", "category": "Vasos y nervios del miembro inferior", "question": "¿Cuál es la principal arteria nutricia de los músculos del muslo?", "options": {"A": "Femoral superficial", "B": "Poplítea", "C": "Obturatriz", "D": "Femoral profunda"}, "answer": "D", "explanation": "Da las circunflejas y las perforantes."}, {"id": "n07-8-q19", "category": "Tobillo y pie", "question": "¿Qué acciones realiza el tibial anterior?", "options": {"A": "Solo eversión", "B": "Flexión dorsal e inversión", "C": "Flexión de los dedos", "D": "Flexión plantar y eversión"}, "answer": "B", "explanation": "Se inserta en la cuña medial y la base del 1.er metatarsiano."}, {"id": "n07-8-q20", "category": "Rodilla y pierna", "question": "¿Qué músculo «desbloquea» la rodilla extendida al iniciar la flexión?", "options": {"A": "Sóleo", "B": "Bíceps femoral", "C": "Poplíteo", "D": "Plantar"}, "answer": "C", "explanation": "Rota medialmente la tibia o lateralmente el fémur."}, {"id": "n07-8-q21", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué nervio inerva la piel del borde lateral del pie y se usa para biopsias?", "options": {"A": "Sural", "B": "Safeno", "C": "Peroneo profundo", "D": "Plantar medial"}, "answer": "A", "explanation": "Acompaña a la vena safena parva."}, {"id": "n07-8-q22", "category": "Tobillo y pie", "question": "¿Con qué huesos se articula el astrágalo?", "options": {"A": "Calcáneo, cuboides y 5.º metatarsiano", "B": "Tibia, peroné, calcáneo y navicular", "C": "Tibia, cuboides y 1.ª cuña", "D": "Peroné, navicular y cuñas"}, "answer": "B", "explanation": "Transmite el peso de la pierna al pie."}, {"id": "n07-8-q23", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué nervio inerva los músculos tibial anterior y extensores largos?", "options": {"A": "Tibial", "B": "Peroneo superficial", "C": "Peroneo profundo", "D": "Sural"}, "answer": "C", "explanation": "Acompaña a la arteria tibial anterior."}, {"id": "n07-8-q24", "category": "Cadera, región glútea y muslo", "question": "¿A qué altura se palpa aproximadamente el trocánter mayor?", "options": {"A": "A la altura del ombligo", "B": "A la altura de la rodilla", "C": "A la altura de la cresta ilíaca", "D": "A la altura de la sínfisis del pubis"}, "answer": "D", "explanation": "Es una referencia para centrar la cadera."}, {"id": "n07-8-q25", "category": "Vasos y nervios del miembro inferior", "question": "¿Qué nervio acompaña al tendón del tibial posterior por detrás del maléolo medial?", "options": {"A": "Tibial", "B": "Sural", "C": "Safeno", "D": "Peroneo superficial"}, "answer": "A", "explanation": "Se sitúa entre el flexor largo de los dedos y el del dedo gordo, tras los vasos."}]}];
+
+let activeExamIndex = 0;
+let state = null;
+
+function $(sel){ return document.querySelector(sel); }
+function $all(sel){ return Array.from(document.querySelectorAll(sel)); }
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function showScreen(id){
+  $all('.screen').forEach(s=>s.classList.remove('active'));
+  $('#'+id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+
+const openTemas = new Set();
+const STORE_KEY = 'netter-s07-ultimo-test';
+try{
+  const saved = localStorage.getItem(STORE_KEY);
+  const k = EXAM_BANK.findIndex(e=>e.id===saved);
+  if(k >= 0) activeExamIndex = k;
+}catch(e){}
+openTemas.add(EXAM_BANK[activeExamIndex].temaNum);
+
+function renderPicker(){
+  const wrap = $('#examPills');
+  wrap.innerHTML = '';
+  const temas = [];
+  EXAM_BANK.forEach((ex, i)=>{
+    let t = temas.find(x=>x.num===ex.temaNum);
+    if(!t){ t = {num:ex.temaNum, label:ex.temaLabel, name:ex.tema, groups:[], n:0}; temas.push(t); }
+    let g = t.groups.find(x=>x.key===ex.group);
+    if(!g){ g = {key:ex.group, items:[]}; t.groups.push(g); }
+    g.items.push(i); t.n++;
+  });
+  const active = EXAM_BANK[activeExamIndex];
+  temas.forEach(t=>{
+    const d = document.createElement('details');
+    d.className = 'tema' + (t.num===active.temaNum ? ' has-active' : '');
+    d.open = openTemas.has(t.num);
+    d.addEventListener('toggle', ()=>{ if(d.open) openTemas.add(t.num); else openTemas.delete(t.num); });
+    const s = document.createElement('summary');
+    s.innerHTML = '<span class="tema-num">' + escapeHtml(t.label || ('Tema ' + t.num)) + '</span><span class="tema-name">' + escapeHtml(t.name) + '</span><span class="tema-count">' + t.groups.length + (t.groups.length===1?' bloque · ':' bloques · ') + t.n + ' tests</span>';
+    d.appendChild(s);
+    t.groups.forEach(g=>{
+      const row = document.createElement('div');
+      row.className = 'group-row';
+      const lab = document.createElement('span');
+      lab.className = 'group-label';
+      const gm = /^(?:Bloque\s+)?(\d+(?:\.\d+)?)\s*(?:·\s*(.+))?$/.exec(g.key);
+      lab.textContent = gm ? gm[1] : g.key;
+      row.appendChild(lab);
+      const body = document.createElement('div');
+      body.className = 'group-body';
+      if(gm && gm[2]){
+        const nm = document.createElement('div');
+        nm.className = 'group-name';
+        nm.textContent = gm[2];
+        body.appendChild(nm);
+      }
+      const pills = document.createElement('div');
+      pills.className = 'pill-row';
+      g.items.forEach(i=>{
+        const p = document.createElement('div');
+        p.className = 'pill' + (i===activeExamIndex ? ' selected' : '');
+        p.textContent = EXAM_BANK[i].short;
+        p.title = EXAM_BANK[i].title;
+        p.onclick = ()=>{
+          activeExamIndex = i;
+          try{ localStorage.setItem(STORE_KEY, EXAM_BANK[i].id); }catch(e){}
+          initSetup();
+          const target = document.querySelector('#setupTitle');
+          if(target && target.scrollIntoView) target.closest('.card').scrollIntoView({behavior:'smooth', block:'start'});
+        };
+        pills.appendChild(p);
+      });
+      body.appendChild(pills);
+      row.appendChild(body);
+      d.appendChild(row);
+    });
+    wrap.appendChild(d);
+  });
+}
+
+/* ---------------- Setup screen ---------------- */
+function initSetup(){
+  const examPickerCard = $('#examPickerCard');
+  if(EXAM_BANK.length > 1){
+    examPickerCard.style.display = 'block';
+    renderPicker();
+  } else {
+    examPickerCard.style.display = 'none';
+  }
+
+  const exam = EXAM_BANK[activeExamIndex];
+  $('#examBrand').textContent = exam.brand || 'Técnico/a Radiodiagnóstico';
+  $('#examTitleText').textContent = exam.title;
+  $('#examSubtitleText').textContent = exam.subtitle || '';
+  $('#setupTitle').textContent = exam.title;
+  $('#setupSubtitle').textContent = exam.subtitle || 'Configura tu sesión de práctica antes de empezar.';
+  $('#statTotal').textContent = exam.questions.length;
+  const cats = new Set(exam.questions.map(q=>q.category));
+  $('#statCats').textContent = cats.size;
+  const optCounts = new Set(exam.questions.map(q=>Object.keys(q.options).length));
+  $('#statOpts').textContent = optCounts.size === 1 ? [...optCounts][0] : [...optCounts].sort().join('/');
+
+  const counts = [10, 25, 50, exam.questions.length];
+  const uniqCounts = Array.from(new Set(counts)).filter(n=>n<=exam.questions.length);
+  const pillRow = $('#countPills');
+  pillRow.innerHTML = '';
+  let selectedCount = exam.questions.length;
+  uniqCounts.forEach(n=>{
+    const p = document.createElement('div');
+    p.className = 'pill' + (n===selectedCount ? ' selected':'');
+    p.textContent = (n===exam.questions.length) ? 'Todas (' + n + ')' : n;
+    p.dataset.n = n;
+    p.onclick = ()=>{
+      $all('#countPills .pill').forEach(el=>el.classList.remove('selected'));
+      p.classList.add('selected');
+      pillRow.dataset.selected = n;
+    };
+    pillRow.appendChild(p);
+  });
+  pillRow.dataset.selected = selectedCount;
+
+  $all('.toggle-opt').forEach(t=>{
+    t.onclick = ()=>{
+      $all('.toggle-opt').forEach(x=>x.classList.remove('selected'));
+      t.classList.add('selected');
+      $('#modeToggle').dataset.mode = t.dataset.mode;
+    };
+  });
+  if(!$('#modeToggle').dataset.mode) $('#modeToggle').dataset.mode = 'study';
+
+  $('#startBtn').onclick = ()=>{
+    const n = parseInt(pillRow.dataset.selected, 10);
+    const mode = $('#modeToggle').dataset.mode;
+    const doShuffleQ = $('#shuffleQ').checked;
+    const doShuffleA = $('#shuffleA').checked;
+    startExam(exam, n, mode, doShuffleQ, doShuffleA);
+  };
+}
+
+/* ---------------- Build exam state ---------------- */
+function buildQuestions(exam, n, doShuffleQ, doShuffleA){
+  let pool = exam.questions.slice();
+  if(doShuffleQ) pool = shuffle(pool);
+  pool = pool.slice(0, n);
+
+  return pool.map(q=>{
+    const letters = Object.keys(q.options);
+    let order = letters.slice();
+    if(doShuffleA){
+      order = shuffle(order);
+      const isAnchor = L => /^(todas|ninguna)\b/i.test(q.options[L]);
+      order = order.filter(L=>!isAnchor(L)).concat(order.filter(isAnchor));
+    }
+    const options = order.map((L,i) => ({ letter:L, display:'ABCDEFGH'[i] || L, text:q.options[L] }));
+    return {
+      id:q.id,
+      category:q.category,
+      question:q.question,
+      options: options,
+      correctOriginalLetter: q.answer,
+      explanation: q.explanation || '',
+      selected: null,
+      flagged: false
+    };
+  });
+}
+
+function startExam(exam, n, mode, doShuffleQ, doShuffleA){
+  state = {
+    exam,
+    mode,
+    questions: buildQuestions(exam, n, doShuffleQ, doShuffleA),
+    current: 0
+  };
+  $('#headerReadout').style.display = 'block';
+  $('#progressTrack').style.display = 'block';
+  renderQuestion();
+  showScreen('screen-quiz');
+}
+
+/* ---------------- Quiz screen ---------------- */
+function renderQuestion(){
+  const total = state.questions.length;
+  const idx = state.current;
+  const q = state.questions[idx];
+
+  $('#readoutValue').textContent = 'Q ' + String(idx+1).padStart(3,'0') + '/' + String(total).padStart(3,'0');
+  $('#readoutLabel').textContent = state.mode === 'study' ? 'modo estudio' : 'modo examen';
+  $('#progressFill').style.width = (((idx)/total)*100) + '%';
+
+  $('#qCategory').textContent = q.category;
+  $('#qText').textContent = q.question;
+
+  $('#flagBtn').classList.toggle('flagged', q.flagged);
+  $('#flagLabel').textContent = q.flagged ? 'Marcada' : 'Marcar';
+  $('#flagBtn').onclick = ()=>{ q.flagged = !q.flagged; renderQuestion(); };
+
+  const optWrap = $('#qOptions');
+  optWrap.innerHTML = '';
+  const feedback = $('#feedbackLine');
+  feedback.innerHTML = '';
+
+  const answered = q.selected !== null;
+  const revealNow = state.mode === 'study' && answered;
+
+  q.options.forEach(opt=>{
+    const row = document.createElement('button');
+    row.className = 'option';
+    row.type = 'button';
+
+    const isSelected = q.selected === opt.letter;
+    const isCorrectOpt = opt.letter === q.correctOriginalLetter;
+
+    if(revealNow){
+      row.classList.add('disabled');
+      if(isCorrectOpt) row.classList.add('correct');
+      else if(isSelected && !isCorrectOpt) row.classList.add('incorrect');
+      else row.classList.add('dim');
+    } else if(isSelected){
+      row.classList.add('selected');
+    }
+
+    row.innerHTML = '<span class="option-badge">'+opt.display+'</span><span>'+escapeHtml(opt.text)+'</span>';
+
+    row.onclick = ()=>{
+      if(state.mode === 'study' && q.selected !== null) return;
+      q.selected = opt.letter;
+      renderQuestion();
+    };
+    optWrap.appendChild(row);
+  });
+
+  if(revealNow){
+    const correct = q.selected === q.correctOriginalLetter;
+    let html = '<div class="feedback-line ' + (correct?'good':'bad') + '">' +
+      (correct ? '✓ Correcto.' : '✕ Incorrecto — la respuesta correcta es la ' + q.options.find(o=>o.letter===q.correctOriginalLetter).display + '.') +
+      '</div>';
+    if(q.explanation){
+      html += '<div class="explain-box"><span class="explain-label">Explicación</span>' + escapeHtml(q.explanation) + '</div>';
+    }
+    feedback.innerHTML = html;
+  }
+
+  $('#prevBtn').disabled = idx === 0;
+  $('#prevBtn').onclick = ()=>{ state.current = Math.max(0, idx-1); renderQuestion(); };
+
+  const isLast = idx === total-1;
+  $('#nextBtn').textContent = isLast ? 'Finalizar →' : 'Siguiente →';
+  $('#nextBtn').onclick = ()=>{
+    if(isLast){ finishExam(); }
+    else { state.current = Math.min(total-1, idx+1); renderQuestion(); }
+  };
+
+  renderDots();
+}
+
+function renderDots(){
+  const wrap = $('#navDots');
+  wrap.innerHTML = '';
+  state.questions.forEach((q,i)=>{
+    const d = document.createElement('div');
+    d.className = 'nav-dot' +
+      (i===state.current ? ' current':'') +
+      (q.flagged ? ' flagged': (q.selected!==null ? ' answered':''));
+    d.title = 'Pregunta ' + (i+1);
+    d.style.cursor='pointer';
+    d.onclick = ()=>{ state.current = i; renderQuestion(); };
+    wrap.appendChild(d);
+  });
+}
+
+function escapeHtml(s){
+  const div = document.createElement('div');
+  div.textContent = s;
+  return div.innerHTML;
+}
+
+/* ---------------- Results screen ---------------- */
+function finishExam(){
+  const qs = state.questions;
+  const total = qs.length;
+  let good=0, bad=0, skip=0;
+  const byCat = {};
+
+  qs.forEach(q=>{
+    if(!byCat[q.category]) byCat[q.category] = {good:0,total:0};
+    byCat[q.category].total++;
+    if(q.selected === null) skip++;
+    else if(q.selected === q.correctOriginalLetter){ good++; byCat[q.category].good++; }
+    else bad++;
+  });
+
+  const pct = Math.round((good/total)*100);
+  $('#scoreBig').innerHTML = pct + '<span>%</span>';
+  $('#countGood').textContent = good;
+  $('#countBad').textContent = bad;
+  $('#countSkip').textContent = skip;
+  $('#reportExamTitle').textContent = state.exam.title;
+  $('#reportDate').textContent = 'Informe de resultados · ' + total + ' preguntas · modo ' + (state.mode==='study'?'estudio':'examen');
+
+  const bd = $('#breakdownList');
+  bd.innerHTML = '';
+  Object.keys(byCat).sort((a,b)=>byCat[b].total-byCat[a].total).forEach(cat=>{
+    const c = byCat[cat];
+    const pctCat = Math.round((c.good/c.total)*100);
+    const row = document.createElement('div');
+    row.className = 'breakdown-row';
+    row.innerHTML =
+      '<div class="breakdown-label">'+escapeHtml(cat)+'</div>' +
+      '<div class="breakdown-bar-track"><div class="breakdown-bar-fill" style="width:'+pctCat+'%"></div></div>' +
+      '<div class="breakdown-frac">'+c.good+'/'+c.total+'</div>';
+    bd.appendChild(row);
+  });
+
+  const reviewWrap = $('#reviewList');
+  reviewWrap.innerHTML = '';
+  const missed = qs.filter(q=>q.selected !== q.correctOriginalLetter);
+  $('#reviewEmptyNote').style.display = missed.length ? 'none' : 'block';
+  missed.forEach((q,i)=>{
+    const selOpt = q.selected ? q.options.find(o=>o.letter===q.selected) : null;
+    const yourText = selOpt ? (selOpt.display + '. ' + selOpt.text) : '(sin responder)';
+    const correctOpt = q.options.find(o=>o.letter===q.correctOriginalLetter);
+    const correctText = correctOpt.display + '. ' + correctOpt.text;
+    const item = document.createElement('div');
+    item.className = 'review-item';
+    item.innerHTML =
+      '<div class="review-q"><span class="review-num">'+(i+1)+'.</span>'+escapeHtml(q.question)+'</div>' +
+      '<div class="review-answers">' +
+        '<div class="wrong">Tu respuesta: '+escapeHtml(yourText)+'</div>' +
+        '<div class="right">Correcta: '+escapeHtml(correctText)+'</div>' +
+      '</div>' +
+      (q.explanation ? '<div class="review-explain"><b>Explicación:</b> '+escapeHtml(q.explanation)+'</div>' : '');
+    reviewWrap.appendChild(item);
+  });
+
+  $('#headerReadout').style.display = 'none';
+  $('#progressTrack').style.display = 'none';
+
+  $('#reviewMissedBtn').style.display = missed.length ? 'inline-block' : 'none';
+  $('#reviewMissedBtn').onclick = ()=>{
+    state = {
+      exam: state.exam,
+      mode: 'study',
+      questions: missed.map(q=>({...q, selected:null, flagged:false, options:q.options.slice()})),
+      current: 0
+    };
+    $('#headerReadout').style.display = 'block';
+    $('#progressTrack').style.display = 'block';
+    renderQuestion();
+    showScreen('screen-quiz');
+  };
+
+  $('#restartSameBtn').onclick = ()=>{
+    state.questions.forEach(q=>{ q.selected = null; q.flagged = false; });
+    state.current = 0;
+    $('#headerReadout').style.display = 'block';
+    $('#progressTrack').style.display = 'block';
+    renderQuestion();
+    showScreen('screen-quiz');
+  };
+
+  $('#newSetupBtn').onclick = ()=>{
+    initSetup();
+    showScreen('screen-setup');
+  };
+
+  showScreen('screen-results');
+}
+
+/* ---------------- Init ---------------- */
+initSetup();
+</script>
+</body>
+</html>
